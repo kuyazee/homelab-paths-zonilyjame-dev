@@ -838,8 +838,8 @@ input {
   .node {
     font-size: 10px;
     text-align: center;
-    padding: 6px;
-    max-width: 110px;
+    padding: 6px 4px;
+    max-width: min(30%, 110px);
     width: max-content;
     white-space: normal;
   }
@@ -893,9 +893,6 @@ input {
   }
 }
 @media (max-width: 360px) {
-  .node {
-    max-width: 90px;
-  }
   .actions {
     gap: 12px;
     font-size: 14px;

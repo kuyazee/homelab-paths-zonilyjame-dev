@@ -119,6 +119,8 @@ test("invalid result links recover to a usable questionnaire", async ({
 });
 
 test("all 36 shared builds load without WebGL", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (type, ...args) {
@@ -133,7 +135,16 @@ test("all 36 shared builds load without WebGL", async ({ page }) => {
         const hash = "#" + path + "-" + i + "-" + j;
         await page.goto("/?visit=" + path + i + j + hash);
         await expect(page.locator("li")).toHaveCount(3);
-        await expect(page.locator(".node")).toHaveCount(3);
+        const nodes = page.locator(".node");
+        await expect(nodes).toHaveCount(3);
+        const [service, device, endpoint] = await nodes.evaluateAll(
+          async (items) => {
+            await document.fonts.ready;
+            return items.map((item) => item.getBoundingClientRect().toJSON());
+          },
+        );
+        expect(device.right, hash).toBeLessThan(service.left);
+        expect(service.right, hash).toBeLessThan(endpoint.left);
         await expect(page.locator(".guides a").first()).toBeVisible();
         await expect(page.locator(".model img")).toBeVisible();
       }
