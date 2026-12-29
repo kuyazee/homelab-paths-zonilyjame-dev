@@ -149,7 +149,8 @@ export function mount(canvas) {
     pot = plant(),
     pc = makePC(T);
   root.add(pc, pot, cat);
-  cat.position.set(0.03, 0.426, 0.05);
+  pc.position.y = -0.06;
+  cat.position.set(0.03, 0.34, 0.05);
   cat.rotation.y = 0.19;
   pot.position.set(-2.67, -0.45, -1.02);
   cable(root);
@@ -199,7 +200,7 @@ export function mount(canvas) {
     root.rotation.y += reduced.matches ? diff : diff * 0.19;
     const q = Math.min(1, (t - pulse) / 620);
     cat.position.y =
-      0.426 +
+      0.34 +
       (reduced.matches || !pulse
         ? 0
         : Math.sin(Math.max(0, q) * Math.PI) * 0.28);

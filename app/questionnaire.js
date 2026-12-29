@@ -113,12 +113,12 @@ function Preview({ answers, step }) {
       </div>
       <div className="model">
         {!ready && (
-          <img src="./mini.webp" alt="HP EliteDesk Mini with a sleeping cat" />
+          <img src="./mini.webp" alt="HP EliteDesk 805 G8 Mini with a sleeping cat" />
         )}
         <canvas
           ref={canvas}
           tabIndex={ready ? 0 : -1}
-          aria-label="HP EliteDesk Mini. Drag or use arrow keys to rotate. Press Home to reset."
+          aria-label="HP EliteDesk 805 G8 Mini. Drag or use arrow keys to rotate. Press Home to reset."
         />
         {nodes.length === 0 ? (
           <div className="sleep" aria-hidden="true">
@@ -160,7 +160,7 @@ function Preview({ answers, step }) {
         )}
       </div>
       <div className="caption">
-        HP EliteDesk Mini
+        HP EliteDesk 805 G8 Mini
         {ready && (
           <small>
             <ArrowsHorizontal size={18} />

@@ -3,7 +3,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 export function makePC(THREE) {
   const pc = new THREE.Group();
-  pc.name = "HP EliteDesk Mini";
+  pc.name = "HP EliteDesk 805 G8 Mini";
   const parts = new Map();
   const metal = (color, metalness = 0.28, roughness = 0.55) =>
     new THREE.MeshStandardMaterial({ color, metalness, roughness });
@@ -96,7 +96,13 @@ export function makePC(THREE) {
         pixels.data[channel] += grain;
     }
     ctx.putImageData(pixels, 0, 0);
-    logo(ctx, 512, 512, 118, "#4d5155");
+    ctx.fillStyle = "#16181b";
+    for (let y = 55; y < 970; y += 13)
+      for (let x = 55; x < 970; x += 13) {
+        ctx.beginPath();
+        ctx.arc(x, y, 3.7, 0, Math.PI * 2);
+        ctx.fill();
+      }
   });
   add(
     new THREE.PlaneGeometry(3.9, 3.63),
@@ -157,87 +163,115 @@ export function makePC(THREE) {
     }
   }
 
-  // The grille and the I/O panel sit at different depths on the front bezel.
-  box(black, 0, 0.005, 1.848, 3.994, 0.79, 0.129, 0.055);
-  box(plastic, -0.958, 0.005, 1.889, 2.038, 0.75, 0.065, 0.03);
-  add(new THREE.PlaneGeometry(1.968, 0.666), vents, -0.958, 0.005, 1.923);
-  disc(plastic, -1.566, 0.005, 1.927, 0.238, 0.018);
-  disc(black, -1.566, 0.005, 1.935, 0.213, 0.016);
-  const badge = print(256, 256, (ctx) => logo(ctx, 128, 128, 125, "#f1f3f6"));
+  // 805 G8 Desktop Mini, with the two extra USB ports and antenna connectors.
+  box(plastic, 0, 0, 1.846, 4, 0.8, 0.155, 0.07);
+  box(black, 0, 0, 1.918, 3.915, 0.713, 0.04, 0.02);
+  for (const y of [-0.235, -0.063, 0.109, 0.281]) {
+    const fin = new RoundedBoxGeometry(3.88, 0.139, 0.092, 3, 0.017);
+    fin.rotateX(-0.34);
+    add(fin, plastic, 0, y, 1.941);
+  }
+  const outline = new THREE.Shape();
+  outline.moveTo(-1.815, -0.389);
+  outline.lineTo(-1.704, -0.104);
+  outline.quadraticCurveTo(-1.69, -0.075, -1.65, -0.075);
+  outline.lineTo(1.65, -0.075);
+  outline.quadraticCurveTo(1.69, -0.075, 1.704, -0.104);
+  outline.lineTo(1.815, -0.389);
+  outline.closePath();
   add(
-    new THREE.PlaneGeometry(0.39, 0.39),
-    new THREE.MeshBasicMaterial({ map: badge, transparent: true }),
-    -1.566,
-    0.005,
+    new THREE.ExtrudeGeometry(outline, {
+      depth: 0.075,
+      bevelSize: 0.006,
+      bevelThickness: 0.006,
+      bevelSegments: 2,
+    }),
+    casePaint,
+    0,
+    0,
     1.945,
   );
-  box(casePaint, 1.025, 0.005, 1.891, 1.9, 0.749, 0.067, 0.03);
-
-  const lettering = print(1024, 384, (ctx) => {
-    ctx.fillStyle = "#fafafa";
-    ctx.font = "bold 52px sans-serif";
-    ctx.fillText("EliteDesk", 30, 68);
-    ctx.font = "32px sans-serif";
-    ctx.fillText("SS", 405, 163);
-    ctx.fillText("SS", 405, 330);
-    ctx.fillText("SS", 703, 330);
-    ctx.fillText("⏻", 881, 160);
-    ctx.translate(0, 25);
-    for (const x of [74, 221]) {
-      ctx.lineWidth = 5;
-      ctx.strokeStyle = "#fafafa";
-      ctx.beginPath();
-      ctx.arc(x, 233, 14, Math.PI, 2 * Math.PI);
-      ctx.stroke();
-      ctx.fillRect(x - 16, 230, 8, 14);
-      ctx.fillRect(x + 8, 230, 8, 14);
-    }
+  const badge = print(256, 256, (ctx) => logo(ctx, 128, 128, 125, "#a1a5ab"));
+  add(
+    new THREE.PlaneGeometry(0.24, 0.24),
+    new THREE.MeshBasicMaterial({ map: badge, transparent: true }),
+    -1.5,
+    -0.23,
+    2.03,
+  );
+  const labels = print(2048, 160, (ctx) => {
+    ctx.fillStyle = "#c1c4ca";
+    ctx.font = "bold 40px sans-serif";
+    ctx.fillText("E L I T E D E S K", 220, 94);
+    ctx.font = "28px sans-serif";
+    for (const x of [600, 900, 1180]) ctx.fillText("SS", x, 92);
+    ctx.fillText("⏻", 1700, 92);
+    ctx.strokeStyle = "#dadde0";
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(1550, 80, 15, Math.PI, 0);
+    ctx.stroke();
   });
   add(
-    new THREE.PlaneGeometry(1.86, 0.71),
-    new THREE.MeshBasicMaterial({ map: lettering, transparent: true }),
-    1.025,
-    0.005,
-    1.926,
+    new THREE.PlaneGeometry(3.4, 0.27),
+    new THREE.MeshBasicMaterial({ map: labels, transparent: true }),
+    0,
+    -0.23,
+    2.031,
   );
-  for (const x of [0.229, 0.496]) {
-    disc(trim, x, 0.037, 1.928, 0.096, 0.008);
-    disc(alloy, x, 0.037, 1.932, 0.074, 0.01);
-    disc(black, x, 0.037, 1.939, 0.062, 0.01);
+  box(alloy, -0.35, -0.23, 2.032, 0.222, 0.093, 0.02, 0.01);
+  box(black, -0.35, -0.23, 2.043, 0.2, 0.072, 0.016, 0.008);
+  box(trim, -0.35, -0.23, 2.053, 0.143, 0.014, 0.008);
+  function usb(x, y, z) {
+    const sign = Math.sign(z);
+    box(alloy, x, y, z, 0.32, 0.145, 0.02, 0.008);
+    box(black, x, y, z + sign * 0.012, 0.298, 0.125, 0.014);
+    box(blue, x, y + 0.025, z + sign * 0.021, 0.26, 0.036, 0.008);
   }
-  for (const x of [0.895, 1.417]) {
-    box(rubber, x, -0.102, 1.933, 0.365, 0.158, 0.018, 0.009);
-    box(alloy, x, -0.102, 1.941, 0.328, 0.134, 0.013);
-    box(black, x, -0.102, 1.947, 0.309, 0.116, 0.012);
-    box(blue, x, -0.083, 1.954, 0.276, 0.039, 0.007);
-  }
-  box(alloy, 0.895, 0.16, 1.936, 0.236, 0.101, 0.026, 0.013);
-  box(black, 0.895, 0.16, 1.946, 0.209, 0.077, 0.014, 0.007);
-  box(trim, 0.895, 0.16, 1.955, 0.161, 0.016, 0.007);
-  disc(black, 1.733, -0.044, 1.931, 0.116, 0.012);
-  disc(trim, 1.733, -0.044, 1.937, 0.098, 0.013);
-  disc(plastic, 1.733, -0.044, 1.945, 0.086, 0.012);
-  disc(led, 1.733, -0.044, 1.953, 0.027, 0.007);
+  for (const x of [0.115, 0.607]) usb(x, -0.23, 2.032);
+  disc(trim, 1.006, -0.23, 2.036, 0.062, 0.016);
+  disc(black, 1.006, -0.23, 2.045, 0.048, 0.014);
+  box(black, 1.38, -0.23, 2.034, 0.308, 0.103, 0.02, 0.01);
+  box(trim, 1.38, -0.23, 2.048, 0.271, 0.078, 0.022, 0.01);
+  box(led, 1.38, -0.23, 2.061, 0.192, 0.013, 0.006);
+  disc(led, 1.64, -0.23, 2.038, 0.014, 0.018);
 
-  // Rear exhaust, display outputs, network jack and power socket.
-  add(new THREE.PlaneGeometry(1.4, 0.49), vents, 1.15, 0, -1.92, 0, Math.PI);
-  for (const x of [-1.13, -0.64, -0.15]) {
-    for (const y of [-0.13, 0.13]) {
-      box(alloy, x, y, -1.922, 0.36, 0.15, 0.025);
-      box(black, x, y, -1.939, 0.33, 0.12, 0.013);
-      box(trim, x, y, -1.947, 0.29, 0.03, 0.005);
-    }
+  box(plastic, 0, 0, -1.911, 3.94, 0.742, 0.047, 0.023);
+  for (let row = 0; row < 3; row++)
+    for (let col = 0; col < (row ? 13 : 16); col++)
+      box(
+        black,
+        1.83 - col * 0.113,
+        0.278 - row * 0.126,
+        -1.937,
+        0.085,
+        0.1,
+        0.012,
+      );
+  for (const x of [1.68, 1.18]) {
+    box(black, x, -0.145, -1.94, 0.396, 0.151, 0.022, 0.008);
+    box(trim, x, -0.155, -1.953, 0.315, 0.037, 0.012);
   }
-  box(alloy, -1.645, 0, -1.921, 0.37, 0.32, 0.021);
-  box(black, -1.645, 0, -1.937, 0.319, 0.27, 0.018);
-  disc(black, 0.254, -0.052, -1.927, 0.12, 0.03);
-  disc(alloy, 0.254, -0.052, -1.944, 0.031, 0.01);
-
+  for (const x of [0.68, -1.03]) usb(x, -0.145, -1.95);
+  for (const y of [0.07, -0.145]) usb(0.235, y, -1.95);
+  for (const x of [-1.03, -1.45]) usb(x, 0.218, -1.95);
+  box(black, -0.41, -0.04, -1.95, 0.7, 0.33, 0.04, 0.018);
+  const brass = metal(0xb28030);
+  for (const x of [-0.56, -0.26]) {
+    disc(brass, x, -0.04, -1.99, 0.064, 0.07);
+    disc(black, x, -0.04, -2.026, 0.025, 0.009);
+  }
+  disc(trim, 0, 0.278, -1.969, 0.094, 0.086);
+  box(black, 0, 0.278, -2.014, 0.135, 0.018, 0.008);
+  box(alloy, -1.41, -0.178, -1.947, 0.33, 0.26, 0.02);
+  box(black, -1.41, -0.178, -1.963, 0.294, 0.226, 0.018);
+  disc(black, -1.76, -0.093, -1.959, 0.095, 0.052);
+  disc(alloy, -1.76, -0.093, -1.988, 0.027, 0.012);
   for (const [material, geometries] of parts) {
     const surface = mergeGeometries(geometries);
     surface
       .translate(0, 0.002, -0.0045)
-      .scale(4 / 4.01, 0.82 / 0.816, 3.85 / 3.908);
+      .scale(4 / 4.01, 0.775 / 0.816, 3.95 / 4.095);
     const mesh = new THREE.Mesh(surface, material);
     mesh.castShadow = !material.transparent;
     mesh.receiveShadow = true;

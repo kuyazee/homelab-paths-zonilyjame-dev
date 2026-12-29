@@ -192,3 +192,22 @@ test("rotate, expand, close and save a PNG card", async ({ page }) => {
   expect(file.suggestedFilename()).toBe("local-brain.png");
   expect(await file.failure()).toBeNull();
 });
+
+test("the 805 G8 stays visible while choosing on a phone", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.locator(".caption")).toContainText("805 G8");
+  for (const [width, height] of [
+    [320, 568],
+    [375, 667],
+    [393, 659],
+    [390, 750],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await button(page, "Smart home").click();
+    await expect(button(page, "Continue")).toBeInViewport({ ratio: 1 });
+    await page.evaluate(() => window.scrollTo(0, 120));
+    await expect(page.locator(".preview")).toBeInViewport({ ratio: 1 });
+  }
+});

@@ -75,7 +75,7 @@ export function metadata(title, description, path = "") {
     url: site + "/social.png",
     width: 1200,
     height: 630,
-    alt: "A sleeping orange cat on an HP EliteDesk Mini in Homelab Paths",
+    alt: "A sleeping orange cat on an HP EliteDesk 805 G8 Mini in Homelab Paths",
   };
   return {
     title,

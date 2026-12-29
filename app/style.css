@@ -576,7 +576,7 @@ input {
     width: min(92%, 620px);
   }
   header {
-    height: 76px;
+    height: clamp(48px, 7.6svh, 76px);
   }
   .logo {
     font-size: 20px;
@@ -590,8 +590,24 @@ input {
     gap: 5px;
   }
   main {
-    flex-direction: column-reverse;
-    gap: 25px;
+    --preview-height: clamp(180px, 30svh, 320px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(12px, 2.2svh, 25px);
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  section {
+    grid-row: 2;
+    scroll-margin-top: calc(var(--preview-height) + 16px);
+  }
+  main:has(.choices) .preview:not(.zoom) {
+    position: sticky;
+    top: 6px;
+    z-index: 3;
+    box-shadow: 0 0 0 7px #fbfaf7;
+  }
+  main:has(.choices) button {
+    scroll-margin-top: calc(var(--preview-height) + 18px);
   }
   section,
   .preview {
@@ -599,13 +615,13 @@ input {
   }
   .preview:not(.zoom) {
     min-height: 0;
-    height: clamp(216px, 32vh, 320px);
+    height: var(--preview-height);
+    grid-row: 1;
     border-radius: 21px;
   }
   .preview:not(.zoom) .model {
-    width: min(94%, 43vh);
-    min-width: 280px;
-    margin-top: 14px;
+    width: min(94%, var(--preview-height) * 1.24);
+    margin-top: 0;
   }
   .tools {
     top: 10px;
@@ -622,7 +638,7 @@ input {
   }
   .preview:not(.zoom) .caption {
     font-size: 13px;
-    bottom: 10px;
+    bottom: 6px;
   }
   .preview:not(.zoom) small {
     display: none;
@@ -686,7 +702,7 @@ input {
 }
 @media (max-width: 560px) {
   header {
-    height: 65px;
+    height: clamp(48px, 7.6svh, 65px);
   }
   .logo {
     font-size: 18px;
@@ -697,9 +713,7 @@ input {
   .help {
     font-size: 13px;
   }
-  .preview:not(.zoom) .model {
-    width: min(96%, 38vh);
-  }
+
   .preview:not(.zoom) .tools .mono {
     display: none;
   }
@@ -823,17 +837,16 @@ input {
     width: 44px;
     height: 44px;
   }
-  .preview:not(.zoom):has(.network) {
-    height: clamp(250px, 33vh, 320px);
-  }
+
   .preview:not(.zoom):has(.network) .model {
-    margin-top: 48px;
-    width: clamp(265px, 35vh, 350px);
-    min-width: 0;
-    max-width: 96%;
+    margin-top: 24px;
+    width: min(94%, var(--preview-height) * 1.12);
   }
-  .network {
-    top: -11%;
+  .preview:not(.zoom) .network {
+    top: 0;
+    left: 50%;
+    width: min(83vw, 350px);
+    transform: translateX(-50%);
   }
   .node {
     font-size: 10px;
@@ -852,7 +865,7 @@ input {
     top: 14%;
   }
   .node:after {
-    height: 45px;
+    height: clamp(22px, 4svh, 45px);
   }
   .n1:after {
     height: 20px;
@@ -890,6 +903,26 @@ input {
     top: -5px;
     width: 18px;
     height: 18px;
+  }
+}
+@media (max-width: 920px) and (max-height: 825px) {
+  main h1 {
+    font-size: clamp(30px, 4.9svh, 37px);
+    margin: 1.4svh 0 1svh;
+  }
+  main p {
+    font-size: 14px;
+  }
+  .choices {
+    margin: 2svh 0 2.6svh;
+    gap: 9px;
+  }
+  .choices button {
+    min-height: clamp(48px, 8svh, 66px);
+    padding-block: 8px;
+  }
+  .actions .primary {
+    height: clamp(44px, 7svh, 50px);
   }
 }
 @media (max-width: 360px) {
@@ -956,4 +989,15 @@ input {
 }
 body:has(.zoom) .directory {
   display: none;
+}
+@media (max-width: 560px) and (max-height: 620px) {
+  section:has(.choices:not(.list)) > p {
+    display: none;
+  }
+  main {
+    gap: 10px;
+  }
+  .choices {
+    margin: 10px 0 12px;
+  }
 }
