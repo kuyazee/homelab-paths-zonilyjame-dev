@@ -1,0 +1,183 @@
+import { test, expect } from "@playwright/test";
+
+const paths = [
+  "Smart home",
+  "Media server",
+  "File storage",
+  "AI dev box",
+  "Retro gaming",
+  "Self-hosted apps",
+];
+
+const button = (page, name) => page.getByRole("button", { name, exact: true });
+const choices = (page) => page.locator("main button[aria-pressed]");
+
+async function advance(page, choice, action = "Continue") {
+  const heading = page.locator("h1");
+  const before = await heading.textContent();
+  await choice.click();
+  await expect(choice).toHaveAttribute("aria-pressed", "true");
+  await button(page, action).click();
+  await expect(heading).not.toHaveText(before);
+}
+
+for (const path of paths) {
+  test(`${path} builds a result that survives a shared link`, async ({
+    page,
+  }) => {
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.addInitScript(() => {
+      // Keep test links off the user's clipboard.
+      Object.defineProperty(navigator, "clipboard", {
+        value: {
+          writeText: async (text) => {
+            window.copiedLink = text;
+          },
+        },
+      });
+    });
+    await page.goto("/");
+    await advance(page, button(page, path));
+    await advance(page, choices(page).first());
+    await advance(page, choices(page).first(), "See my build");
+    await button(page, "Copy link").click();
+    await expect
+      .poll(() => page.evaluate(() => window.copiedLink))
+      .toMatch(/#.+/);
+    const link = await page.evaluate(() => window.copiedLink);
+    const title = await page.locator("h1").textContent();
+    const guide = page.locator('main a[href^="https://"]').first();
+    await expect(guide).toBeVisible();
+    const guideURL = await guide.getAttribute("href");
+
+    await page.goto("about:blank");
+    await page.goto("/" + new URL(link).hash);
+    await expect(page.locator("h1")).toHaveText(title);
+    await expect(guide).toHaveAttribute("href", guideURL);
+    await button(page, "Start over").click();
+    await expect(button(page, path)).toHaveAttribute("aria-pressed", "false");
+    await expect(page).not.toHaveURL(/#.+/);
+    expect(errors).toEqual([]);
+  });
+}
+
+test("going back and switching paths changes the follow-up choices", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await advance(page, button(page, "Smart home"));
+  const smartHome = await choices(page).allTextContents();
+  expect(smartHome.length).toBeGreaterThan(1);
+  await button(page, "Back").click();
+  await expect(button(page, "Smart home")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await advance(page, button(page, "Retro gaming"));
+  expect(await choices(page).allTextContents()).not.toEqual(smartHome);
+});
+
+test("a narrow phone with reduced motion fits each step and result", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const checkWidth = async () => {
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(320);
+  };
+  await checkWidth();
+  await advance(page, button(page, "Self-hosted apps"));
+  await checkWidth();
+  await advance(page, choices(page).first());
+  await checkWidth();
+  await advance(page, choices(page).first(), "See my build");
+  await expect(button(page, "Copy link")).toBeVisible();
+  await checkWidth();
+  expect(
+    await page.evaluate(() =>
+      document
+        .getAnimations()
+        .some(
+          (animation) =>
+            animation.playState === "running" &&
+            animation.effect.getTiming().iterations === Infinity,
+        ),
+    ),
+  ).toBe(false);
+});
+
+test("invalid result links recover to a usable questionnaire", async ({
+  page,
+}) => {
+  await page.goto("/#unknown-999");
+  await advance(page, button(page, "Smart home"));
+  await expect(choices(page).first()).toBeVisible();
+});
+
+test("all 36 shared builds load without WebGL", async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+      return type === "webgl2" ? null : original.call(this, type, ...args);
+    };
+  });
+  await page.goto("/");
+  await expect(page.locator(".model img")).toBeVisible();
+  for (const path of ["home", "media", "files", "dev", "game", "apps"]) {
+    for (let i = 0; i < 3; i++)
+      for (let j = 0; j < 2; j++) {
+        const hash = "#" + path + "-" + i + "-" + j;
+        await page.goto("/?visit=" + path + i + j + hash);
+        await expect(page.locator("li")).toHaveCount(3);
+        await expect(page.locator(".node")).toHaveCount(3);
+        await expect(page.locator(".guides a").first()).toBeVisible();
+        await expect(page.locator(".model img")).toBeVisible();
+      }
+  }
+});
+test("guides and structured data work without JavaScript", async ({
+  browser,
+  baseURL,
+}) => {
+  const page = await browser.newPage({ javaScriptEnabled: false, baseURL });
+  await page.goto("/");
+  const links = await page
+    .locator(".directory a")
+    .evaluateAll((nodes) => nodes.map((node) => node.href));
+  expect(links).toHaveLength(6);
+  for (const href of links) {
+    expect((await page.goto(href)).status()).toBe(200);
+    const data = JSON.parse(
+      await page.locator('script[type="application/ld+json"]').textContent(),
+    );
+    expect(data.headline).toBe(await page.locator("h1").textContent());
+    expect(data.url).toBe(
+      await page.locator("link[rel=canonical]").getAttribute("href"),
+    );
+    expect(data.citation).toHaveLength(2);
+  }
+  await page.close();
+});
+test("rotate, expand, close and save a PNG card", async ({ page }) => {
+  await page.goto("/#dev-1-1");
+  const canvas = page.locator("canvas");
+  await expect(canvas).toHaveAttribute("tabindex", "0");
+  const before = await canvas.screenshot();
+  await canvas.press("ArrowRight");
+  await expect
+    .poll(async () => before.equals(await canvas.screenshot()))
+    .toBe(false);
+  await button(page, "Expand preview").click();
+  await expect(page.locator(".zoom")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".zoom")).toHaveCount(0);
+  const download = page.waitForEvent("download");
+  await button(page, "Save card").click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe("local-brain.png");
+  expect(await file.failure()).toBeNull();
+});

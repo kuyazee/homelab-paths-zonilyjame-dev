@@ -1,0 +1,99 @@
+export const base = process.env.NEXT_PUBLIC_BASE_PATH || "";
+export const site =
+  (process.env.NEXT_PUBLIC_ORIGIN || "https://kuyazee.github.io") + base;
+export const guides = {
+  home: {
+    title: "How do I turn a mini PC into a smart home hub?",
+    answer:
+      "Use Home Assistant OS to control compatible lights, sensors and switches from one dashboard. A dedicated mini PC can run it directly. A Linux machine that already hosts other apps can run it in a virtual machine.",
+    check:
+      "Check your first device in the Home Assistant integration list. Some devices need a separate radio or bridge. Back up the target drive before imaging it.",
+    try: "Pick one lamp. Switch it on from the dashboard, then add a sunset trigger. Run the action manually so you can test it before dark.",
+    source: [
+      "Find an integration",
+      "https://www.home-assistant.io/integrations/",
+    ],
+  },
+  media: {
+    title: "Can a mini PC stream movies to my TV?",
+    answer:
+      "Yes. Jellyfin serves your own films, TV shows and music over your home network. Start with one folder and one screen.",
+    check:
+      "Check whether the TV can play your file directly. If it cannot, the server may have to convert video as it plays. That takes more processing power.",
+    try: "Play a familiar scene, turn subtitles on and skip ahead. Check the Jellyfin dashboard to see whether the file plays directly or needs conversion.",
+    source: [
+      "Jellyfin playback guide",
+      "https://jellyfin.org/docs/general/post-install/transcoding/",
+    ],
+  },
+  files: {
+    title: "How do I keep files in sync with a mini PC?",
+    answer:
+      "Run Syncthing on the mini PC and another computer. Pair them and share one folder. The mini PC keeps a copy available while the other computer is off.",
+    check:
+      "Sync is different from backup. Deleting a file can remove it from every connected folder. Keep a separate backup and test a restore.",
+    try: "Create a text file on one computer. Wait for it to appear on the other, then edit it there. Check that the change comes back.",
+    source: [
+      "File versioning",
+      "https://docs.syncthing.net/users/versioning.html",
+    ],
+  },
+  dev: {
+    title: "Can I run a coding agent on a mini PC?",
+    answer:
+      "Yes. OpenCode runs in a terminal on the mini PC. It can use a hosted model or a local model served by Ollama. A hosted model leaves more memory free for your project.",
+    check:
+      "Model size and context length affect memory use. Check available RAM before downloading a local model. Use a sample project with no private files.",
+    try: "Ask the agent to explain how a test runs. Check its answer against the project, then ask for one small change and read the diff.",
+    source: ["OpenCode providers", "https://opencode.ai/docs/providers/"],
+  },
+  game: {
+    title: "How do I turn a mini PC into a retro console?",
+    answer:
+      "Boot Batocera from a spare USB drive, connect the mini PC to a TV and pair a controller. This lets you try the setup without replacing your usual operating system.",
+    check:
+      "Writing the image erases the selected drive. Double-check its size and name. Performance varies by game and hardware.",
+    try: "Start an included game. Check sound, map the buttons and make sure you can return to the menu with the controller.",
+    source: [
+      "Controller setup",
+      "https://wiki.batocera.org/configure_a_controller",
+    ],
+  },
+  apps: {
+    title: "How do I host my first app on a mini PC?",
+    answer:
+      "Start with a supported Linux installation and deploy one small app through Coolify. OpenShip is another option for projects deployed from Git.",
+    check:
+      "Check the installer requirements first. Keep your test app on your home network while you learn where its data lives and how to back it up.",
+    try: "Create one test record, restart the app and check that the record survives. Then find the restart in the logs.",
+    source: ["OpenShip on GitHub", "https://github.com/oblien/openship"],
+  },
+};
+export function metadata(title, description, path = "") {
+  const url = site + path;
+  const image = {
+    url: site + "/social.png",
+    width: 1200,
+    height: 630,
+    alt: "A sleeping orange cat on an HP EliteDesk Mini in Homelab Paths",
+  };
+  return {
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: {
+      title,
+      description,
+      url,
+      siteName: "Homelab Paths",
+      type: path ? "article" : "website",
+      images: [image],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [image.url],
+    },
+  };
+}
