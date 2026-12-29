@@ -15,11 +15,12 @@ import {
   ShareNetwork,
   DownloadSimple,
 } from "@phosphor-icons/react/ssr";
+import { Upgrades } from "./upgrades";
 import { saveCard } from "./card";
 import { Sprite } from "./sprites";
 import { paths, finalStep, result } from "./paths";
 
-function Preview({ answers, step }) {
+function Preview({ answers, step, spec }) {
   const [id, i, j] = answers;
   const canvas = useRef(),
     scene = useRef(),
@@ -78,9 +79,15 @@ function Preview({ answers, step }) {
     game: ["USB drive", "USB drive"],
     apps: ["Browser", "Crit Alarm"],
   };
-  const nodes = path
-    ? [service, device[id][i], endpoint[id][j]].filter(Boolean)
-    : [];
+  const nodes = spec
+    ? [
+        service,
+        spec.ram ? spec.ram + " GB RAM" : "RAM",
+        spec.storage ? spec.storage + " GB" : "Storage",
+      ]
+    : path
+      ? [service, device[id][i], endpoint[id][j]].filter(Boolean)
+      : [];
   return (
     <aside
       className={zoom ? "preview zoom" : "preview"}
@@ -113,7 +120,10 @@ function Preview({ answers, step }) {
       </div>
       <div className="model">
         {!ready && (
-          <img src="./mini.webp" alt="HP EliteDesk 805 G8 Mini with a sleeping cat" />
+          <img
+            src="./mini.webp"
+            alt="HP EliteDesk 805 G8 Mini with a sleeping cat"
+          />
         )}
         <canvas
           ref={canvas}
@@ -142,7 +152,7 @@ function Preview({ answers, step }) {
             <i className="spark second" />
           </>
         )}
-        {step === 3 && (
+        {step === 3 && !spec && (
           <div className="confetti" aria-hidden="true">
             {Array.from({ length: 22 }, (_, n) => (
               <i
@@ -178,6 +188,8 @@ export default function Page() {
   const [id, i] = answers;
   const path = paths[id],
     done = step === 3;
+  const [planning, setPlanning] = useState(false),
+    [spec, setSpec] = useState({});
   const [native, setNative] = useState(false);
   const help = useRef(),
     heading = useRef();
@@ -190,6 +202,7 @@ export default function Page() {
     });
   }
   function reset() {
+    setSpec({});
     history.replaceState(null, "", location.href.split("#")[0]);
     setAnswers([]);
     go(0);
@@ -197,6 +210,8 @@ export default function Page() {
   useEffect(() => {
     setNative(Boolean(navigator.share));
     function open() {
+      setPlanning(false);
+      setSpec({});
       const selected = location.hash.slice(1);
       if (Object.hasOwn(paths, selected)) {
         setAnswers([selected]);
@@ -272,133 +287,155 @@ export default function Page() {
         </button>
       </header>
       <main>
-        <section key={step}>
-          <div className="progress mono">
-            {done ? "Your build" : `Step 0${step + 1} / 03`}
-            <div>
-              {[0, 1, 2].map((n) => (
-                <i key={n} className={step >= n ? "on" : ""} />
-              ))}
+        {planning && build ? (
+          <Upgrades
+            title={build.title}
+            answers={answers}
+            spec={spec}
+            setSpec={setSpec}
+            close={() => {
+              setPlanning(false);
+              go(3);
+            }}
+          />
+        ) : (
+          <section key={step}>
+            <div className="progress mono">
+              {done ? "Your build" : `Step 0${step + 1} / 03`}
+              <div>
+                {[0, 1, 2].map((n) => (
+                  <i key={n} className={step >= n ? "on" : ""} />
+                ))}
+              </div>
             </div>
-          </div>
-          <h1 ref={heading} tabIndex="-1">
-            {done ? (
-              build.title
-            ) : step === 0 ? (
-              <>
-                What will your <br />
-                mini PC do<span>?</span>
-              </>
-            ) : step === 1 ? (
-              path.question
-            ) : (
-              finalStep(id)[0]
-            )}
-          </h1>
-          {done ? (
-            <>
-              <p>
-                {path.name} · {path.options[i][0]}
-              </p>
-              <ol>
-                {build.steps.map((text) => (
-                  <li key={text}>{text}</li>
-                ))}
-              </ol>
-              <div className="guides">
-                {build.links.map(([name, url]) => (
-                  <a
-                    href={url}
-                    key={url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {name} <ArrowUpRight />
-                  </a>
-                ))}
-              </div>
-              <div className="actions">
-                <button className="primary" onClick={copy}>
-                  <LinkSimple size={22} />
-                  {copied === "Copied!" ? copied : "Copy link"}
-                </button>
-                <button
-                  className="back"
-                  onClick={() => saveCard(build, path.name, path.options[i][0])}
-                >
-                  <DownloadSimple size={20} />
-                  Save card
-                </button>
-                {native && (
-                  <button className="back" onClick={share}>
-                    <ShareNetwork size={20} />
-                    Share
-                  </button>
-                )}
-                <button className="back" onClick={reset}>
-                  Start over
-                </button>
-              </div>
-              {copied.startsWith("http") && (
-                <input
-                  readOnly
-                  value={copied}
-                  aria-label="Build URL"
-                  onFocus={(e) => e.target.select()}
-                />
+            <h1 ref={heading} tabIndex="-1">
+              {done ? (
+                build.title
+              ) : step === 0 ? (
+                <>
+                  What will your <br />
+                  mini PC do<span>?</span>
+                </>
+              ) : step === 1 ? (
+                path.question
+              ) : (
+                finalStep(id)[0]
               )}
-            </>
-          ) : (
-            <>
-              <p>
-                {step === 0
-                  ? "Pick a starting point for your first homelab."
-                  : step === 1
-                    ? path.name
-                    : path.options[i][0]}
-              </p>
-              <div className={step ? "choices list" : "choices"}>
-                {choices.map(([value, name]) => (
-                  <button
-                    key={value}
-                    aria-pressed={answers[step] === value}
-                    onClick={() =>
-                      setAnswers([...answers.slice(0, step), value])
-                    }
-                  >
-                    {!step && <Sprite id={value} />}
-                    {name}
-                    <span className="radio">
-                      {answers[step] === value && <Check weight="bold" />}
-                    </span>
+            </h1>
+            {done ? (
+              <>
+                <p>
+                  {path.name} · {path.options[i][0]}
+                </p>
+                <ol>
+                  {build.steps.map((text) => (
+                    <li key={text}>{text}</li>
+                  ))}
+                </ol>
+                <div className="guides">
+                  {build.links.map(([name, url]) => (
+                    <a
+                      href={url}
+                      key={url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {name} <ArrowUpRight />
+                    </a>
+                  ))}
+                </div>
+                <button
+                  className="primary plan"
+                  onClick={() => setPlanning(true)}
+                >
+                  Plan upgrades <ArrowRight size={20} />
+                </button>
+                <div className="sharing">
+                  <button onClick={copy}>
+                    <LinkSimple size={22} />
+                    {copied === "Copied!" ? copied : "Copy link"}
                   </button>
-                ))}
-              </div>
-              <div className="actions">
-                {step > 0 && (
                   <button
                     className="back"
-                    onClick={() => {
-                      setAnswers(answers.slice(0, step));
-                      go(step - 1);
-                    }}
+                    onClick={() =>
+                      saveCard(build, path.name, path.options[i][0])
+                    }
                   >
-                    <ArrowLeft /> Back
+                    <DownloadSimple size={20} />
+                    Save card
                   </button>
+                  {native && (
+                    <button className="back" onClick={share}>
+                      <ShareNetwork size={20} />
+                      Share
+                    </button>
+                  )}
+                  <button className="back" onClick={reset}>
+                    <ArrowCounterClockwise size={20} />
+                    Start over
+                  </button>
+                </div>
+                {copied.startsWith("http") && (
+                  <input
+                    readOnly
+                    value={copied}
+                    aria-label="Build URL"
+                    onFocus={(e) => e.target.select()}
+                  />
                 )}
-                <button
-                  className="primary"
-                  disabled={answers[step] == null}
-                  onClick={next}
-                >
-                  {step === 2 ? "See my build" : "Continue"}
-                  <ArrowRight size={20} weight="bold" />
-                </button>
-              </div>
-            </>
-          )}
-        </section>
-        <Preview answers={answers} step={step} />
+              </>
+            ) : (
+              <>
+                <p>
+                  {step === 0
+                    ? "Pick a starting point for your first homelab."
+                    : step === 1
+                      ? path.name
+                      : path.options[i][0]}
+                </p>
+                <div className={step ? "choices list" : "choices"}>
+                  {choices.map(([value, name]) => (
+                    <button
+                      key={value}
+                      aria-pressed={answers[step] === value}
+                      onClick={() =>
+                        setAnswers([...answers.slice(0, step), value])
+                      }
+                    >
+                      {!step && <Sprite id={value} />}
+                      {name}
+                      <span className="radio">
+                        {answers[step] === value && <Check weight="bold" />}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                <div className="actions">
+                  {step > 0 && (
+                    <button
+                      className="back"
+                      onClick={() => {
+                        setAnswers(answers.slice(0, step));
+                        go(step - 1);
+                      }}
+                    >
+                      <ArrowLeft /> Back
+                    </button>
+                  )}
+                  <button
+                    className="primary"
+                    disabled={answers[step] == null}
+                    onClick={next}
+                  >
+                    {step === 2 ? "See my build" : "Continue"}
+                    <ArrowRight size={20} weight="bold" />
+                  </button>
+                </div>
+              </>
+            )}
+          </section>
+        )}
+        <Preview spec={planning ? spec : null} answers={answers} step={step} />
       </main>
       <dialog ref={help} aria-labelledby="guide-title">
         <button aria-label="Close" onClick={() => help.current.close()}>

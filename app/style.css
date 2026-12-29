@@ -1001,3 +1001,150 @@ body:has(.zoom) .directory {
     margin: 10px 0 12px;
   }
 }
+.plan {
+  width: 100%;
+}
+.sharing,
+.picks {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.sharing {
+  margin-top: 14px;
+}
+.sharing button {
+  flex-direction: column;
+  gap: 5px;
+  min-height: 60px;
+  border-radius: 12px;
+  font-size: 14px;
+  color: #3e475f;
+}
+.sharing button:hover {
+  background: #edf2ff;
+  color: #2348cd;
+}
+.sharing svg {
+  width: 20px;
+  height: 20px;
+}
+.upgrade fieldset {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  margin: 24px 0 0;
+}
+.upgrade legend {
+  padding: 0;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+.upgrade .actions {
+  margin-top: 28px;
+}
+.issues {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.picks button,
+.issues button {
+  min-height: 52px;
+  padding: 6px 2px;
+  border: 1px solid #d8dce6;
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 2px #1d20330a;
+  letter-spacing: -0.02em;
+}
+.upgrade button[aria-pressed="true"] {
+  color: #2146de;
+  background: #edf2ff;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 1px var(--blue);
+}
+.custom {
+  display: block;
+  margin-top: 14px;
+  font-size: 14px;
+}
+.custom input {
+  font: inherit;
+  border-radius: 10px;
+  border: 1px solid #bcc4d6;
+  margin-top: 6px;
+}
+.custom small {
+  color: #952319;
+}
+.specLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #224acb;
+  min-height: 44px;
+}
+@media (max-width: 920px) {
+  main:has(.upgrade) .preview:not(.zoom) {
+    position: sticky;
+    top: 6px;
+    z-index: 3;
+    box-shadow: 0 0 0 7px #fbfaf7;
+  }
+  .upgrade :is(input, button) {
+    scroll-margin-top: calc(var(--preview-height) + 18px);
+  }
+  .upgrade fieldset,
+  .upgrade .actions,
+  .issues {
+    margin-top: 16px;
+  }
+  .issues button,
+  .picks button {
+    font-size: 14px;
+    min-height: 46px;
+  }
+  .sharing button {
+    font-size: 13px;
+  }
+  .upgrade .primary {
+    padding: 0 16px;
+    gap: 8px;
+  }
+}
+@media (max-width: 420px) {
+  .picks button,
+  .sharing button {
+    font-size: clamp(11px, 3.35vw, 14px);
+  }
+  .picks,
+  .sharing {
+    gap: 4px;
+  }
+  .issues button {
+    font-size: 13px;
+  }
+}
+@media (max-width: 560px) {
+  main ol {
+    margin: 16px 0;
+  }
+  main li {
+    font-size: 15px;
+    line-height: 1.4;
+    gap: 10px;
+    margin: 10px 0;
+  }
+  main .guides {
+    margin: 16px 0 20px;
+    gap: 8px;
+    font-size: 14px;
+  }
+  main .guides a {
+    min-height: 44px;
+  }
+}
