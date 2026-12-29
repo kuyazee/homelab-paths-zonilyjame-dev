@@ -17,14 +17,11 @@ export const guides = {
   media: {
     title: "Can a mini PC stream movies to my TV?",
     answer:
-      "Yes. Jellyfin serves your own films, TV shows and music over your home network. Start with one folder and one screen.",
+      "Yes. My pick is Emby for streaming movies, TV and music at home. Jellyfin is a good open-source alternative. Start with one folder and one screen.",
     check:
       "Check whether the TV can play your file directly. If it cannot, the server may have to convert video as it plays. That takes more processing power.",
-    try: "Play a familiar scene, turn subtitles on and skip ahead. Check the Jellyfin dashboard to see whether the file plays directly or needs conversion.",
-    source: [
-      "Jellyfin playback guide",
-      "https://jellyfin.org/docs/general/post-install/transcoding/",
-    ],
+    try: "Play a familiar scene, turn subtitles on and skip ahead. Check the server dashboard to see whether the file plays directly or needs conversion.",
+    source: ["Jellyfin", "https://jellyfin.org/docs/general/quick-start/"],
   },
   files: {
     title: "How do I keep files in sync with a mini PC?",
@@ -59,6 +56,15 @@ export const guides = {
       "https://wiki.batocera.org/configure_a_controller",
     ],
   },
+  hosting: {
+    title: "Can I host a game server on a mini PC?",
+    answer:
+      "Yes. CubeCoders AMP is a paid game server panel for Windows and Linux. Start with one Minecraft, Valheim or Terraria world on your home network.",
+    check:
+      "Check the game’s dedicated server requirements. Leave room for world saves and backups, especially if you plan to add mods.",
+    try: "Join from a second device, make a small change to the world and restart the server. Check that your change survived. For friends online, try a private network like Tailscale.",
+    source: ["Tailscale", "https://tailscale.com/kb/1017/install"],
+  },
   apps: {
     title: "How do I host my first app on a mini PC?",
     answer:
@@ -75,7 +81,7 @@ export function metadata(title, description, path = "") {
     url: site + "/social.png",
     width: 1200,
     height: 630,
-    alt: "A sleeping orange cat on an HP EliteDesk 805 G8 Mini in Homelab Paths",
+    alt: "A fluffy grey Persian cat on a mini PC in Homelab Paths",
   };
   return {
     title,

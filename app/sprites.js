@@ -94,6 +94,23 @@ kgggGkkkkkkGggGk
 kgGGk......kGGGk
 kGGk........kGGk
 .kk..........kk.`,
+  hosting: `
+.......kkkk.....
+.......krrrkk...
+.......krrrrrk..
+.......kkkkkk...
+.k.k.k.k..k.k.k.
+kwkwkwkkkkwkwkwk
+ksssssk..ksssssk
+.kwsSkwwwwkwsSk.
+.kksSksssskkssk.
+.kwsSksssskwssk.
+.kwssskkkkwsSsk.
+.kwssksyykwsSsk.
+.kwsskyyyyksssk.
+.kwsskyyyyksssk.
+kSSSSkyyyykSSSSk
+kkkkkkkkkkkkkkkk`,
   apps: `
 ...kkkkkkkkkk...
 ..kwwwwwwwwwsk..

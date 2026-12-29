@@ -29,6 +29,11 @@ export function recommend([id, i, j], { ram, storage, issue, speed, link }) {
       128,
       "Try native resolution first. RAM rarely fixes CPU or graphics limits.",
     ],
+    hosting: [
+      i === 2 ? 8 : 16,
+      128,
+      "Check memory and CPU use with friends connected. Schedule world backups in AMP before adding mods.",
+    ],
     apps: [
       i === 2 ? 8 : 16,
       128,
@@ -36,7 +41,7 @@ export function recommend([id, i, j], { ram, storage, issue, speed, link }) {
     ],
   }[id];
   const gig =
-    "Keep 1 GbE for now. Add a gigabit switch only if you need more wired ports.";
+    "A gigabit (1 GbE) connection is a good starting point. Add a switch if you need more wired ports.";
   const das =
     "For several drives, consider a powered USB direct-attached storage enclosure (DAS). Keep a separate backup.";
   if (issue === "power")
@@ -56,35 +61,39 @@ export function recommend([id, i, j], { ram, storage, issue, speed, link }) {
   if (issue === "network") {
     if (speed === 1)
       return [
-        "Stay at 1 GbE",
-        gig,
-        "Test a large file over Ethernet. If the link shows 100 Mbps, check the cable and both ports first.",
-        tip,
+        "1 GbE is enough",
+        "A gigabit wired connection handles everyday browsing and streaming. Keep any faster gear you already have.",
+        "Try a network cable instead of Wi-Fi. If playback improves, check your Wi-Fi coverage.",
+        "A switch adds wired ports. You only need one if your router has too few.",
       ];
-    if (speed === 10)
-      return [
-        "Check 10 GbE first",
-        "10 GbE suits sustained transfers between fast storage systems. Benchmark both disks before buying.",
-        link === 10
-          ? "Verify that the receiving device also supports 10 GbE."
-          : "The standard 805 G8 port is 1 GbE. Verify a compatible 10 GbE interface and host bandwidth first. A switch alone cannot do this.",
-        "Use a 10 GbE switch for several capable devices with matching cables. For just two, consider a direct link.",
-      ];
+    const fast = speed === 10;
+    const target = fast ? "10 GbE" : "2.5 GbE";
+    const check = !link
+      ? "Check the Ethernet speed in each computer’s network settings. Both ends need to support " +
+        target +
+        "."
+      : link < speed
+        ? "Your " +
+          link +
+          " GbE port limits transfers. Check for a compatible " +
+          target +
+          " adapter on each slower device."
+        : "Your mini PC’s port is fast enough. Check the other computer’s port and both drives next.";
     return [
-      "Aim for 2.5 GbE",
-      link === 1
-        ? "Your 1 GbE port caps transfers. Check the optional 2.5 GbE Flex IO module or a compatible USB adapter."
-        : link
-          ? "Your server port is fast enough. Check the other computer and disk speed."
-          : "Check both devices first. The standard 805 G8 port is 1 GbE.",
-      "Use a 2.5 GbE switch if several devices need that speed and your switch is slower. Two devices can connect directly.",
-      "Test a large local transfer. A faster switch won’t fix slow Wi-Fi or internet uploads.",
+      fast ? "Consider 10 GbE" : "Try 2.5 GbE",
+      fast
+        ? "Editing large files directly on a server can benefit from 10 gigabit Ethernet. Test both drives first. Slow drives can still cause stutters."
+        : "A 2.5 gigabit connection can shorten large local backups. Try a wired copy first to rule out slow Wi-Fi.",
+      check,
+      "A " +
+        target +
+        " switch can connect several fast devices. A switch alone won’t speed up slower ports or internet uploads.",
     ];
   }
   if (issue === "ram" && ram >= 64)
     return [
-      "At the RAM limit",
-      "HP lists 64 GB as the limit. Check which process uses the most memory.",
+      "Check RAM support",
+      "Check your model’s maximum RAM and available slots. Then check which process uses the most memory.",
       "Reduce concurrent workloads or move one service to another host.",
       tip,
     ];
@@ -96,14 +105,14 @@ export function recommend([id, i, j], { ram, storage, issue, speed, link }) {
     target +
     " GB if your " +
     ram +
-    " GB fills up under load. Check both DDR4-3200 SO-DIMM slots first.";
+    " GB fills up under load. Check your model’s memory limit, module type and free slots first.";
   const size = [128, 256, 512, 1024, 2048, 4096].find(
     (n) => n > storage && n >= disk,
   );
   const diskTip = size
     ? "Consider " +
       (size >= 1024 ? size / 1024 + " TB" : size + " GB") +
-      " of SSD storage. Check for a free M.2 2280 slot and back up before changing drives."
+      " of SSD storage. Check which drives fit your mini PC and back up before changing drives."
     : "Measure your data growth and check free slots before adding another SSD.";
   const library = ["files", "media"].includes(id);
   if (

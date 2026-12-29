@@ -48,7 +48,7 @@ for (const [hash, symptom, priority] of [
   });
 }
 
-test("custom capacities enforce the 805 G8 RAM limit and support network planning", async ({
+test("custom capacities reject invalid RAM values and support network planning", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 667 });
@@ -57,26 +57,24 @@ test("custom capacities enforce the 805 G8 RAM limit and support network plannin
     page.getByRole("button", { name, exact: true }).click();
   await click("Plan upgrades");
   await page.getByRole("group", { name: "RAM" }).getByText("Custom").click();
-  await page.getByRole("spinbutton").fill("96");
+  await page.getByRole("spinbutton").fill("0");
   await expect(page.locator("fieldset").getByRole("alert")).toBeVisible();
-  await page.getByRole("spinbutton").fill("24");
+  await page.getByRole("spinbutton").fill("96");
   await page
     .getByRole("group", { name: "Total storage" })
     .getByText("Custom")
     .click();
   await page.getByRole("spinbutton").last().fill("750");
   await click("Continue");
-  await click("Moving large files");
-  await page
-    .getByRole("group", { name: "Current server port" })
-    .getByText("1 GbE", { exact: true })
-    .click();
-  await page
-    .getByRole("group", { name: "Target speed" })
-    .getByText("10 GbE", { exact: true })
-    .click();
+  await click("Slow network");
+  await expect(page.getByRole("button", { name: "Unsure" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await click("Editing huge files on the server");
   await click("See upgrade plan");
   await expect(page.locator("h1")).toContainText("10 GbE");
+  await expect(page.locator("ol")).toContainText("network settings");
   await expect(page.locator("ol")).toContainText("switch alone");
   await click("My build");
   await expect(page.locator("h1")).toHaveText("Memory Bank");
@@ -91,11 +89,20 @@ test("workload, capacity and observed limits change the upgrade priority", () =>
   expect(priority("home")).toBe("Start as you are");
   expect(priority("media")).toBe("Storage first");
   expect(priority("dev")).toBe("RAM first");
-  expect(priority("dev", { ram: 64, issue: "ram" })).toBe("At the RAM limit");
+  expect(priority("dev", { ram: 64, issue: "ram" })).toBe("Check RAM support");
   expect(priority("files", { issue: "drives" })).toBe("Add a DAS");
   expect(priority("apps", { issue: "power" })).toBe("Add a UPS");
   for (const speed of [1, 2.5, 10])
     expect(priority("files", { issue: "network", link: 1, speed })).toContain(
       speed + " GbE",
     );
+});
+
+test("a faster switch only helps when the devices can keep up", () => {
+  const network = (link) =>
+    recommend(["files", 0, 0], { issue: "network", speed: 2.5, link })[2];
+  expect(network(undefined)).toContain("network settings");
+  expect(network(1)).toContain("adapter");
+  expect(network(2.5)).toContain("fast enough");
+  expect(network(10)).toContain("fast enough");
 });

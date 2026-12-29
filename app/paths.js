@@ -2,6 +2,9 @@ const ha = [
   "Home Assistant",
   "https://www.home-assistant.io/installation/mini-pc/",
 ];
+const emby = ["Emby", "https://emby.media/support/articles/Quick-Start.html"];
+const amp = ["AMP", "https://www.cubecoders.com/AMP"];
+const tailscale = ["Tailscale", "https://tailscale.com/kb/1017/install"];
 const jelly = ["Jellyfin", "https://jellyfin.org/docs/general/quick-start/"];
 const sync = [
   "Syncthing",
@@ -42,8 +45,9 @@ export const paths = {
   media: {
     name: "Media server",
     question: "What’s in your library?",
-    base: jelly,
-    first: "Install Jellyfin and give it read access to one media folder.",
+    base: emby,
+    first:
+      "My pick is Emby. For an open-source alternative, try Jellyfin. Give your server access to one media folder.",
     options: [
       [
         "Movies and TV",
@@ -135,6 +139,30 @@ export const paths = {
       ],
     ],
   },
+  hosting: {
+    name: "Game hosting",
+    question: "Which game will you host?",
+    base: amp,
+    first:
+      "Install CubeCoders AMP on your mini PC. You’ll need a paid license to run game servers.",
+    options: [
+      [
+        "Minecraft",
+        "Block Party",
+        "Create a Minecraft server in AMP. Match the edition and version your friends play.",
+      ],
+      [
+        "Valheim",
+        "Viking Lodge",
+        "Create a Valheim server in AMP. Name your world and set a password.",
+      ],
+      [
+        "Terraria",
+        "Cavern Club",
+        "Create a Terraria server in AMP. Pick a world size and set a player limit.",
+      ],
+    ],
+  },
   apps: {
     name: "Self-hosted apps",
     question: "What will you host first?",
@@ -163,6 +191,21 @@ export const paths = {
   },
 };
 export function finalStep(id) {
+  if (id === "hosting")
+    return [
+      "Who’s joining you?",
+      [
+        [
+          "On my home network",
+          "Join from a second device using the mini PC’s local address. Save the world and test a restart.",
+        ],
+        [
+          "Friends online",
+          "Test locally first. Share the game over a private network like Tailscale and keep the AMP dashboard private.",
+          tailscale,
+        ],
+      ],
+    ];
   if (id === "game")
     return [
       "What gear do you have?",
@@ -248,7 +291,7 @@ export function finalStep(id) {
       [
         "Away from home",
         "Connect through a private network such as Tailscale before testing away from home.",
-        ["Tailscale", "https://tailscale.com/kb/1017/install"],
+        tailscale,
       ],
     ],
   ];
@@ -272,6 +315,8 @@ export function result([id, i, j]) {
   return {
     title,
     steps,
-    links: [...new Set([base, extra, guide].filter(Boolean))],
+    links: [
+      ...new Set([base, id === "media" && jelly, extra, guide].filter(Boolean)),
+    ],
   };
 }

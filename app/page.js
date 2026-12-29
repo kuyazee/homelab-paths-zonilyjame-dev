@@ -1,9 +1,9 @@
 import Questionnaire from "./questionnaire";
 import { site, base, guides, metadata as describe } from "./site";
-import { paths } from "./paths";
+
 export const metadata = describe(
   "Homelab Paths | What can I do with a mini PC?",
-  "Plan your first home server in three questions. Explore six mini PC projects, from Home Assistant and Jellyfin to a coding agent or a retro console.",
+  "Plan your first home server in three questions. Explore seven mini PC projects, including Emby, Jellyfin, Home Assistant and game hosting with AMP.",
 );
 export default function Page() {
   const data = {
@@ -22,22 +22,33 @@ export default function Page() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
       />
-      <Questionnaire />
-      <nav className="directory" aria-label="Mini PC guides">
-        <details>
-          <summary>What can I do with a mini PC?</summary>
+      <Questionnaire>
+        <nav
+          className="directory"
+          id="guides"
+          popover="auto"
+          aria-label="Mini PC guides"
+        >
+          <button
+            popoverTarget="guides"
+            popoverTargetAction="hide"
+            aria-label="Close guides"
+          >
+            ×
+          </button>
+          <h2>What can I do with a mini PC?</h2>
           <p>
             A mini PC can automate your home, stream movies, sync files, run a
-            coding agent, play retro games or host your apps. Start with one job
-            and test it on your home network.
+            coding agent, play retro games, host a game server or run your apps.
+            Start with one job and test it on your home network.
           </p>
           {Object.entries(guides).map(([id, g]) => (
             <a key={id} href={base + "/guides/" + id + "/"}>
               {g.title} <span>↗</span>
             </a>
           ))}
-        </details>
-      </nav>
+        </nav>
+      </Questionnaire>
     </>
   );
 }

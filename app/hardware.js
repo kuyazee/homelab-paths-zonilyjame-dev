@@ -3,11 +3,11 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 export function makePC(THREE) {
   const pc = new THREE.Group();
-  pc.name = "HP EliteDesk 805 G8 Mini";
+  pc.name = "Mini PC";
   const parts = new Map();
   const metal = (color, metalness = 0.28, roughness = 0.55) =>
     new THREE.MeshStandardMaterial({ color, metalness, roughness });
-  const casePaint = metal(0x373b40);
+  const casePaint = metal(0x565e69);
   const trim = metal(0x4a4f54);
   const plastic = metal(0x272a2e, 0.08);
   const black = metal(0x0c0d10, 0.08);
@@ -50,31 +50,6 @@ export function makePC(THREE) {
     map.anisotropy = 8;
     return map;
   }
-  function logo(ctx, x, y, radius, color) {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(radius / 100, radius / 100);
-    ctx.beginPath();
-    ctx.arc(0, 0, 100, 0, Math.PI * 2);
-    ctx.clip();
-    ctx.fillStyle = color;
-    ctx.fillRect(-100, -100, 200, 200);
-    ctx.transform(1, 0, -0.36, 1, 0, 0);
-    ctx.fillStyle = "#14171b";
-    ctx.fillRect(-66, -108, 21, 149);
-    ctx.fillRect(-33, -24, 21, 65);
-    ctx.beginPath();
-    ctx.roundRect(-60, -39, 48, 18, [0, 15, 0, 0]);
-    ctx.fill();
-    ctx.fillRect(2, -39, 21, 149);
-    ctx.beginPath();
-    ctx.roundRect(17, -39, 49, 80, [0, 15, 15, 0]);
-    ctx.fill();
-    ctx.fillStyle = color;
-    ctx.fillRect(23, -22, 12, 46);
-    ctx.restore();
-  }
-
   // Folded lid, chassis seam and inset base.
   box(black, 0, -0.003, -0.045, 3.96, 0.74, 3.72, 0.054);
   box(casePaint, 0, 0.06, -0.051, 4, 0.69, 3.732, 0.055);
@@ -163,79 +138,30 @@ export function makePC(THREE) {
     }
   }
 
-  // 805 G8 Desktop Mini, with the two extra USB ports and antenna connectors.
-  box(plastic, 0, 0, 1.846, 4, 0.8, 0.155, 0.07);
-  box(black, 0, 0, 1.918, 3.915, 0.713, 0.04, 0.02);
-  for (const y of [-0.235, -0.063, 0.109, 0.281]) {
-    const fin = new RoundedBoxGeometry(3.88, 0.139, 0.092, 3, 0.017);
-    fin.rotateX(-0.34);
-    add(fin, plastic, 0, y, 1.941);
-  }
-  const outline = new THREE.Shape();
-  outline.moveTo(-1.815, -0.389);
-  outline.lineTo(-1.704, -0.104);
-  outline.quadraticCurveTo(-1.69, -0.075, -1.65, -0.075);
-  outline.lineTo(1.65, -0.075);
-  outline.quadraticCurveTo(1.69, -0.075, 1.704, -0.104);
-  outline.lineTo(1.815, -0.389);
-  outline.closePath();
-  add(
-    new THREE.ExtrudeGeometry(outline, {
-      depth: 0.075,
-      bevelSize: 0.006,
-      bevelThickness: 0.006,
-      bevelSegments: 2,
-    }),
-    casePaint,
-    0,
-    0,
-    1.945,
-  );
-  const badge = print(256, 256, (ctx) => logo(ctx, 128, 128, 125, "#a1a5ab"));
-  add(
-    new THREE.PlaneGeometry(0.24, 0.24),
-    new THREE.MeshBasicMaterial({ map: badge, transparent: true }),
-    -1.5,
-    -0.23,
-    2.03,
-  );
-  const labels = print(2048, 160, (ctx) => {
-    ctx.fillStyle = "#c1c4ca";
-    ctx.font = "bold 40px sans-serif";
-    ctx.fillText("E L I T E D E S K", 220, 94);
-    ctx.font = "28px sans-serif";
-    for (const x of [600, 900, 1180]) ctx.fillText("SS", x, 92);
-    ctx.fillText("⏻", 1700, 92);
-    ctx.strokeStyle = "#dadde0";
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    ctx.arc(1550, 80, 15, Math.PI, 0);
-    ctx.stroke();
+  // Rounded aluminium bezel with recessed intake slots.
+  box(black, 0, 0, 1.853, 3.97, 0.79, 0.165, 0.075);
+  box(metal(0x77818f, 0.55), 0, 0, 1.945, 3.98, 0.778, 0.156, 0.074);
+  for (let k = 0; k < 13; k++)
+    box(black, -1.781 + k * 0.089, 0, 2.021, 0.045, 0.444, 0.022, 0.011);
+  const amber = new THREE.MeshStandardMaterial({
+    color: 0xff8a27,
+    roughness: 0.43,
   });
-  add(
-    new THREE.PlaneGeometry(3.4, 0.27),
-    new THREE.MeshBasicMaterial({ map: labels, transparent: true }),
-    0,
-    -0.23,
-    2.031,
-  );
-  box(alloy, -0.35, -0.23, 2.032, 0.222, 0.093, 0.02, 0.01);
-  box(black, -0.35, -0.23, 2.043, 0.2, 0.072, 0.016, 0.008);
-  box(trim, -0.35, -0.23, 2.053, 0.143, 0.014, 0.008);
+  disc(black, 1.57, 0, 2.024, 0.207, 0.027);
+  disc(amber, 1.57, 0, 2.042, 0.178, 0.04);
+  disc(led, 1.57, 0.038, 2.065, 0.031, 0.008);
+  box(alloy, -0.35, 0, 2.032, 0.222, 0.093, 0.02, 0.01);
+  box(black, -0.35, 0, 2.043, 0.2, 0.072, 0.016, 0.008);
+  box(trim, -0.35, 0, 2.053, 0.143, 0.014, 0.008);
   function usb(x, y, z) {
     const sign = Math.sign(z);
     box(alloy, x, y, z, 0.32, 0.145, 0.02, 0.008);
     box(black, x, y, z + sign * 0.012, 0.298, 0.125, 0.014);
     box(blue, x, y + 0.025, z + sign * 0.021, 0.26, 0.036, 0.008);
   }
-  for (const x of [0.115, 0.607]) usb(x, -0.23, 2.032);
-  disc(trim, 1.006, -0.23, 2.036, 0.062, 0.016);
-  disc(black, 1.006, -0.23, 2.045, 0.048, 0.014);
-  box(black, 1.38, -0.23, 2.034, 0.308, 0.103, 0.02, 0.01);
-  box(trim, 1.38, -0.23, 2.048, 0.271, 0.078, 0.022, 0.01);
-  box(led, 1.38, -0.23, 2.061, 0.192, 0.013, 0.006);
-  disc(led, 1.64, -0.23, 2.038, 0.014, 0.018);
-
+  for (const x of [0.115, 0.607]) usb(x, 0, 2.032);
+  disc(trim, 1.006, 0, 2.036, 0.062, 0.016);
+  disc(black, 1.006, 0, 2.045, 0.048, 0.014);
   box(plastic, 0, 0, -1.911, 3.94, 0.742, 0.047, 0.023);
   for (let row = 0; row < 3; row++)
     for (let col = 0; col < (row ? 13 : 16); col++)

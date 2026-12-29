@@ -7,6 +7,7 @@ const paths = [
   "AI dev box",
   "Retro gaming",
   "Self-hosted apps",
+  "Game hosting",
 ];
 
 const button = (page, name) => page.getByRole("button", { name, exact: true });
@@ -50,6 +51,14 @@ for (const path of paths) {
     const guide = page.locator('main a[href^="https://"]').first();
     await expect(guide).toBeVisible();
     const guideURL = await guide.getAttribute("href");
+    if (path === "Media server") {
+      await expect(guide).toContainText("Emby");
+      await expect(page.locator(".guides")).toContainText("Jellyfin");
+    }
+    if (path === "Game hosting") {
+      await expect(guide).toContainText("AMP");
+      expect(link).toContain("#hosting-");
+    }
 
     await page.goto("about:blank");
     await page.goto("/" + new URL(link).hash);
@@ -74,6 +83,7 @@ test("going back and switching paths changes the follow-up choices", async ({
     "aria-pressed",
     "true",
   );
+  await button(page, "Smart home").click();
   await advance(page, button(page, "Retro gaming"));
   expect(await choices(page).allTextContents()).not.toEqual(smartHome);
 });
@@ -118,7 +128,7 @@ test("invalid result links recover to a usable questionnaire", async ({
   await expect(choices(page).first()).toBeVisible();
 });
 
-test("all 36 shared builds load without WebGL", async ({ page }) => {
+test("all 42 shared builds load without WebGL", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addInitScript(() => {
@@ -129,7 +139,15 @@ test("all 36 shared builds load without WebGL", async ({ page }) => {
   });
   await page.goto("/");
   await expect(page.locator(".model img")).toBeVisible();
-  for (const path of ["home", "media", "files", "dev", "game", "apps"]) {
+  for (const path of [
+    "home",
+    "media",
+    "files",
+    "dev",
+    "game",
+    "apps",
+    "hosting",
+  ]) {
     for (let i = 0; i < 3; i++)
       for (let j = 0; j < 2; j++) {
         const hash = "#" + path + "-" + i + "-" + j;
@@ -159,7 +177,7 @@ test("guides and structured data work without JavaScript", async ({
   const links = await page
     .locator(".directory a")
     .evaluateAll((nodes) => nodes.map((node) => node.href));
-  expect(links).toHaveLength(6);
+  expect(links).toHaveLength(7);
   for (const href of links) {
     expect((await page.goto(href)).status()).toBe(200);
     const data = JSON.parse(
@@ -193,10 +211,12 @@ test("rotate, expand, close and save a PNG card", async ({ page }) => {
   expect(await file.failure()).toBeNull();
 });
 
-test("the 805 G8 stays visible while choosing on a phone", async ({ page }) => {
+test("the Mini PC stays visible while choosing on a phone", async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  await expect(page.locator(".caption")).toContainText("805 G8");
+  await expect(page.locator(".caption")).toContainText(/mini pc/i);
   for (const [width, height] of [
     [320, 568],
     [375, 667],
@@ -210,4 +230,100 @@ test("the 805 G8 stays visible while choosing on a phone", async ({ page }) => {
     await page.evaluate(() => window.scrollTo(0, 120));
     await expect(page.locator(".preview")).toBeInViewport({ ratio: 1 });
   }
+});
+
+for (const [width, height] of [
+  [393, 659],
+  [320, 568],
+]) {
+  test(`actions stay at the bottom through choices and results at ${width}×${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready);
+    const bottom = async (name) => {
+      const action = button(page, name);
+      await expect(action).toBeInViewport({ ratio: 1 });
+      return action.evaluate((el) => el.getBoundingClientRect().bottom);
+    };
+    const scroll = async () => {
+      await page.evaluate(() => {
+        for (const el of document.querySelectorAll("main,main *")) {
+          if (
+            el.scrollHeight > el.clientHeight &&
+            /auto|scroll/.test(getComputedStyle(el).overflowY)
+          )
+            el.scrollTop = el.scrollHeight;
+        }
+        window.scrollTo(0, document.body.scrollHeight);
+      });
+    };
+    const initial = await bottom("Continue");
+    expect(height - initial).toBeLessThan(36);
+    for (const name of ["Continue", "Continue", "See my build"]) {
+      const heading = await page.locator("h1").textContent();
+      for (const choice of [choices(page).last(), choices(page).first()]) {
+        await choice.click();
+        await expect(choice).toHaveAttribute("aria-pressed", "true");
+        expect(Math.abs((await bottom(name)) - initial)).toBeLessThan(2);
+        if (
+          heading.includes("mini PC do") &&
+          (await choice.textContent()).includes("Self-hosted")
+        )
+          await choice.click();
+        await scroll();
+        expect(Math.abs((await bottom(name)) - initial)).toBeLessThan(2);
+      }
+      await button(page, name).click();
+      await expect(page.locator("h1")).not.toHaveText(heading);
+    }
+    const plan = await bottom("Plan upgrades");
+    const reset = await bottom("Start over");
+    expect(height - Math.max(plan, reset)).toBeLessThan(36);
+    await scroll();
+    expect(Math.abs((await bottom("Plan upgrades")) - plan)).toBeLessThan(2);
+    expect(Math.abs((await bottom("Start over")) - reset)).toBeLessThan(2);
+  });
+}
+
+test("one share link restores multiple projects and the parts viewer", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 393, height: 659 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const click = (name) => button(page, name).click();
+  await click("Guides");
+  await expect(page.locator(".directory a:visible")).toHaveCount(7);
+  await click("Close guides");
+  await click("See inside");
+  await click("RAM");
+  await expect(page.locator(".preview")).toHaveAttribute("data-inside", "ram");
+  await click("Close case");
+  await click("Game hosting");
+  await click("Media server");
+  await click("Continue");
+  await click("Valheim");
+  await click("Continue");
+  await click("Friends online");
+  await click("Next project");
+  await click("Movies and TV");
+  await click("Continue");
+  await click("On my home network");
+  await click("See my build");
+  await expect(page).toHaveURL(/#hosting-1-1\+media-0-0$/);
+  await page.reload();
+  await expect(page.locator("ol")).toContainText("Valheim");
+  await click("Media server");
+  await expect(page.locator("ol")).toContainText("Emby");
+  await click("Plan upgrades");
+  await click("16 GB");
+  await expect(page.locator(".preview")).toHaveAttribute("data-inside", "ram");
+  await click("256 GB");
+  await expect(page.locator(".preview")).toHaveAttribute(
+    "data-inside",
+    "storage",
+  );
 });

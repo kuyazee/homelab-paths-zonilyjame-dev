@@ -1,3 +1,5 @@
+import { components } from "./components3d";
+import { makePersian } from "./persian";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { makePC } from "./hardware";
@@ -10,53 +12,6 @@ function block(group, color, x, y, z, w, h, d, r = 0.014) {
   m.position.set(x, y, z);
   group.add(m);
   return m;
-}
-function kitten() {
-  const cat = new T.Group();
-  const ginger = 0xff8c29,
-    stripe = 0xc95115,
-    milk = 0xffecd1,
-    ink = 0x301e1b;
-  const box = (...args) => block(cat, ...args);
-  box(ginger, 0.41, 0.32, 0, 1.33, 0.58, 0.87, 0.12);
-  box(ginger, 0.39, 0.57, 0, 1.1, 0.26, 0.72, 0.09);
-  for (let x of [0.22, 0.5, 0.78]) {
-    box(stripe, x, 0.684, -0.09, 0.115, 0.042, 0.47);
-    box(stripe, x, 0.574, 0.343, 0.115, 0.11, 0.045);
-  }
-  box(ginger, -0.44, 0.42, 0.2, 1.03, 0.72, 0.85, 0.095);
-  box(milk, -0.44, 0.236, 0.599, 0.9, 0.28, 0.087, 0.04);
-  box(milk, -0.44, 0.387, 0.627, 0.34, 0.135, 0.044);
-  for (const sign of [-1, 1]) {
-    const x = -0.44 + sign * 0.36;
-    box(ginger, x, 0.826, 0.215, 0.25, 0.23, 0.46, 0.03);
-    box(ginger, x + sign * 0.057, 0.977, 0.215, 0.135, 0.118, 0.46);
-    box(0xff9c88, x, 0.839, 0.445, 0.135, 0.137, 0.021);
-    box(milk, x, 0.096, 0.671, 0.31, 0.186, 0.34, 0.053);
-    box(ink, -0.44 + sign * 0.246, 0.425, 0.637, 0.159, 0.048, 0.027);
-    box(ink, -0.44 + sign * 0.308, 0.464, 0.637, 0.043, 0.04, 0.027);
-    box(0xff9a7e, -0.44 + sign * 0.36, 0.342, 0.647, 0.098, 0.043, 0.021);
-    box(ink, -0.44 + sign * 0.049, 0.268, 0.65, 0.084, 0.032, 0.022);
-    for (let i of [0, 1])
-      box(
-        ink,
-        -0.44 + sign * 0.473,
-        0.217 + i * 0.073,
-        0.647,
-        0.157,
-        0.019,
-        0.021,
-      );
-  }
-  box(0x753826, -0.44, 0.329, 0.664, 0.11, 0.077, 0.033);
-  for (let i of [-1, 0, 1]) {
-    box(stripe, -0.44 + i * 0.19, 0.777, 0.344, 0.096, 0.032, 0.42);
-    box(stripe, -0.44 + i * 0.19, 0.69, 0.619, 0.096, i ? 0.076 : 0.177, 0.024);
-  }
-  box(ginger, 0.674, 0.168, 0.49, 0.84, 0.251, 0.267, 0.058);
-  box(milk, 0.225, 0.168, 0.49, 0.227, 0.251, 0.267, 0.058);
-  for (let x of [0.46, 0.78]) box(stripe, x, 0.168, 0.49, 0.097, 0.26, 0.275);
-  return cat;
 }
 function plant() {
   const g = new T.Group();
@@ -145,12 +100,12 @@ export function mount(canvas) {
   const rim = new T.DirectionalLight(0xe2ecff, 1.65);
   rim.position.set(3, 4, -4);
   scene.add(root, light, rim, new T.HemisphereLight(0xfffaff, 0xd8d6ef, 1.73));
-  const cat = kitten(),
+  const { cat, pose, react } = makePersian(block),
     pot = plant(),
     pc = makePC(T);
   root.add(pc, pot, cat);
   pc.position.y = -0.06;
-  cat.position.set(0.03, 0.34, 0.05);
+  cat.position.set(-0.24, 0.34, 0.03);
   cat.rotation.y = 0.19;
   pot.position.set(-2.67, -0.45, -1.02);
   cable(root);
@@ -170,6 +125,7 @@ export function mount(canvas) {
   const c = pad.getContext("2d");
   c.filter = "blur(12px)";
   c.fillRect(32, 32, 192, 192);
+  let potShadow;
   for (const [x, z, w, d] of [
     [0, 0, 5.28, 5.1],
     [-2.67, -1.02, 0.95, 0.95],
@@ -186,6 +142,7 @@ export function mount(canvas) {
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.set(x, -0.455, z);
     root.add(shadow);
+    if (x) potShadow = shadow;
   }
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let frame,
@@ -194,18 +151,50 @@ export function mount(canvas) {
     from,
     active = false,
     pulse = 0;
+  let layout,
+    mode = null,
+    progress = [0, 0, 0],
+    fromPose = progress,
+    changed = 0;
   function draw(t) {
     frame = 0;
     const diff = target - root.rotation.y;
     root.rotation.y += reduced.matches ? diff : diff * 0.19;
-    const q = Math.min(1, (t - pulse) / 620);
-    cat.position.y =
-      0.34 +
-      (reduced.matches || !pulse
-        ? 0
-        : Math.sin(Math.max(0, q) * Math.PI) * 0.28);
+    const q =
+      !pulse || reduced.matches
+        ? 1
+        : T.MathUtils.clamp((t - pulse) / 1450, 0, 1);
+    pose(q);
+    const time = reduced.matches
+      ? 1
+      : T.MathUtils.smoothstep(t - changed, 0, 840);
+    if (layout) {
+      const destination = [
+        Number(!!mode),
+        Number(mode === "ram"),
+        Number(mode === "storage"),
+      ];
+      progress = fromPose.map((v, i) =>
+        T.MathUtils.lerp(v, destination[i], time),
+      );
+      const open = progress[0];
+      const slide = T.MathUtils.smoothstep(open, 0, 0.38);
+      cat.position.x = -0.24 - slide * 1.36;
+      cat.position.y = 0.34 + Math.sin(slide * Math.PI) * 0.47;
+      cat.scale.setScalar(1 - slide);
+      cat.visible = slide < 1;
+      pot.scale.setScalar(1 - slide);
+      pot.visible = slide < 1;
+      potShadow.material.opacity = 0.46 * (1 - slide);
+      layout(...progress);
+      const shift = open * 0.94;
+      camera.position.set(6, 5.7 + shift, 10);
+      camera.lookAt(0, 0.24 + shift, 0);
+      camera.zoom = 1 - 0.08 * open;
+      camera.updateProjectionMatrix();
+    }
     renderer.render(scene, camera);
-    if (Math.abs(diff) > 0.001 || q < 1) request();
+    if (Math.abs(diff) > 0.001 || q < 1 || (layout && time < 1)) request();
   }
   function request() {
     if (!frame) frame = requestAnimationFrame(draw);
@@ -250,7 +239,16 @@ export function mount(canvas) {
       target = 0;
       request();
     },
-    bounce() {
+    inspect(next) {
+      if (next === mode) return;
+      layout ??= components(root, block);
+      fromPose = progress;
+      changed = performance.now();
+      mode = next;
+      request();
+    },
+    bounce(id, i, j) {
+      react(id, i, j);
       pulse = performance.now();
       request();
     },

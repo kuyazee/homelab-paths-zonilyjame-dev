@@ -47,33 +47,12 @@ canvas:focus-visible {
 button:active:not(:disabled) {
   transform: scale(0.97);
 }
-header,
 main {
   width: min(90%, 1480px);
   margin: auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
-}
-header {
-  height: clamp(86px, 12vh, 124px);
-}
-.logo {
-  display: flex;
-  align-items: center;
-  font-size: 23px;
-  letter-spacing: -1.15px;
-  font-weight: 710;
-  gap: 11px;
-}
-.logo svg {
-  color: var(--blue);
-  overflow: visible;
-  width: 32px;
-}
-.help {
-  font-size: 15px;
-  min-height: 44px;
 }
 main {
   gap: 5%;
@@ -262,8 +241,7 @@ p {
   border-radius: 50%;
   box-shadow: 0 0 0 4px #13b96a19;
 }
-.tools button,
-dialog button {
+.tools button {
   width: 42px;
   height: 42px;
   font-size: 21px;
@@ -472,29 +450,6 @@ li:before {
   color: #2348cd;
   font-weight: 550;
 }
-dialog {
-  width: min(92%, 430px);
-  border: 0;
-  color: inherit;
-  border-radius: 24px;
-  padding: 32px;
-  box-shadow: 0 22px 75px #1a1e3233;
-}
-dialog button {
-  float: right;
-}
-dialog p {
-  font-size: 16px;
-  margin-top: 15px;
-}
-dialog h2 {
-  margin: 6px 0 24px;
-  letter-spacing: -0.04em;
-}
-dialog::backdrop {
-  background: #1b21374a;
-  backdrop-filter: blur(6px);
-}
 input {
   width: 100%;
   padding: 12px;
@@ -542,7 +497,7 @@ input {
     transform: translateY(-2px);
     box-shadow: 0 5px 14px #17399224;
   }
-  .help:hover,
+  .guideButton:hover,
   .back:hover {
     color: var(--blue);
   }
@@ -574,20 +529,6 @@ input {
   header,
   main {
     width: min(92%, 620px);
-  }
-  header {
-    height: clamp(48px, 7.6svh, 76px);
-  }
-  .logo {
-    font-size: 20px;
-    gap: 8px;
-  }
-  .logo svg {
-    width: 27px;
-  }
-  .help {
-    font-size: 14px;
-    gap: 5px;
   }
   main {
     --preview-height: clamp(180px, 30svh, 320px);
@@ -701,19 +642,6 @@ input {
   }
 }
 @media (max-width: 560px) {
-  header {
-    height: clamp(48px, 7.6svh, 65px);
-  }
-  .logo {
-    font-size: 18px;
-  }
-  .logo svg {
-    width: 23px;
-  }
-  .help {
-    font-size: 13px;
-  }
-
   .preview:not(.zoom) .tools .mono {
     display: none;
   }
@@ -934,20 +862,12 @@ input {
     padding: 0 16px;
     gap: 8px;
   }
-  .help {
-    font-size: 12px;
-  }
 }
 .directory {
   width: min(86%, 1420px);
   margin: 3vh auto 5vh;
   font-size: 15px;
   color: #485166;
-}
-.directory summary {
-  cursor: pointer;
-  padding: 14px 0;
-  font-weight: 580;
 }
 .directory p {
   max-width: 690px;
@@ -1081,13 +1001,6 @@ body:has(.zoom) .directory {
 .custom small {
   color: #952319;
 }
-.specLink {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: #224acb;
-  min-height: 44px;
-}
 @media (max-width: 920px) {
   main:has(.upgrade) .preview:not(.zoom) {
     position: sticky;
@@ -1146,5 +1059,290 @@ body:has(.zoom) .directory {
   }
   main .guides a {
     min-height: 44px;
+  }
+}
+.guideButton {
+  margin-left: auto;
+  margin-right: 26px;
+  min-height: 44px;
+  font-size: 15px;
+}
+.directory {
+  inset: 0;
+  margin: auto;
+  padding: 24px;
+  width: min(92%, 520px);
+  max-height: 84dvh;
+  color: var(--ink);
+  border: 0;
+  border-radius: 22px;
+  box-shadow: 0 20px 70px #14234c33;
+}
+.directory::backdrop {
+  background: #12183155;
+  backdrop-filter: blur(4px);
+}
+.directory button {
+  float: right;
+  width: 38px;
+  height: 38px;
+  font-size: 24px;
+  border-radius: 50%;
+  background: #edf2ff;
+}
+.directory h2 {
+  margin: 5px 38px 12px 0;
+  letter-spacing: -0.04em;
+}
+.directory a {
+  font-weight: 520;
+  border-top: 1px solid #e7e9ef;
+  line-height: 1.45;
+  padding: 12px 0;
+}
+.directory a span {
+  color: var(--blue);
+}
+.choices:not(.list) button:last-child {
+  grid-column: 1/-1;
+}
+.signals {
+  position: absolute;
+  left: 50%;
+  top: 51%;
+  pointer-events: none;
+}
+.signals i {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  background: #355bff;
+  opacity: 0;
+  animation: scatter 0.87s var(--curve) both;
+}
+.signals i:nth-child(odd) {
+  background: #ffa32c;
+  animation-delay: 65ms;
+}
+@keyframes scatter {
+  0% {
+    transform: rotate(var(--angle)) translateY(0);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(var(--angle)) translateY(clamp(76px, 15vw, 220px))
+      rotate(180deg) scale(0.55);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .node:after {
+    animation: connect 0.52s var(--curve) both;
+  }
+  @keyframes connect {
+    from {
+      clip-path: inset(0 0 100%);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+}
+@media (min-width: 921px) {
+  .choices:not(.list) {
+    margin: 24px 0;
+  }
+  .choices:not(.list) button {
+    min-height: clamp(64px, 5.1vw, 84px);
+  }
+}
+@media (max-width: 920px) {
+  .guideButton {
+    margin-right: 6px;
+    font-size: 14px;
+  }
+  main {
+    --bar: calc(78px + env(safe-area-inset-bottom));
+    padding-bottom: var(--bar);
+  }
+  main:has(.resultDock) {
+    --bar: calc(144px + env(safe-area-inset-bottom));
+  }
+  main section {
+    animation: none;
+  }
+  main :is(.actions, .resultDock) {
+    position: fixed;
+    z-index: 4;
+    inset: auto 0 0;
+    margin: 0 auto;
+    width: min(100%, 670px);
+    padding: 10px 4% calc(12px + env(safe-area-inset-bottom));
+    background: #fbfaf7;
+    box-shadow: 0 -9px 14px -8px #19264814;
+  }
+  main .actions .primary {
+    flex: 1;
+  }
+  main .actions .back {
+    flex-shrink: 0;
+  }
+  main .sharing {
+    margin-top: 6px;
+  }
+  main .sharing button {
+    min-height: 50px;
+  }
+  main :is(button, input, a) {
+    scroll-margin-bottom: var(--bar);
+  }
+  main:has(.zoom) :is(.actions, .resultDock) {
+    display: none;
+  }
+  main .choices {
+    margin-bottom: 8px;
+  }
+  main .choices:not(.list) button {
+    min-height: clamp(44px, 7.4svh, 62px);
+  }
+  main:has(.choices:not(.list)) p {
+    display: none;
+  }
+  main:has(.choices:not(.list)) {
+    --preview-height: clamp(170px, 28svh, 290px);
+  }
+  .resultDock .primary {
+    height: 48px;
+  }
+}
+@media (max-width: 560px) and (max-height: 720px) {
+  main:has(.choices:not(.list)) {
+    gap: 10px;
+  }
+  main:has(.choices:not(.list)) h1 {
+    font-size: clamp(25px, 8vw, 32px);
+    margin: 8px 0;
+  }
+  main .choices:not(.list) {
+    margin-top: 12px;
+    gap: 8px;
+  }
+  main .choices:not(.list) button {
+    padding-block: 6px;
+  }
+}
+main {
+  padding-top: 5vh;
+  min-height: 100svh;
+}
+.guideButton {
+  font:
+    550 14px "Geist Variable",
+    sans-serif;
+  color: #495571;
+  letter-spacing: 0;
+  margin: -12px 0 -12px auto;
+  min-height: 40px;
+}
+.peek,
+.parts {
+  position: absolute;
+  z-index: 3;
+  background: white;
+  box-shadow: 0 2px 6px #17235314;
+  border-radius: 22px;
+}
+.peek {
+  left: 26px;
+  bottom: 30px;
+  font-size: 14px;
+  padding: 12px 17px;
+}
+.parts {
+  bottom: 26px;
+  display: flex;
+  gap: 3px;
+  padding: 4px;
+}
+.parts button {
+  padding: 10px 15px;
+  font-size: 14px;
+  border-radius: 20px;
+}
+.parts [aria-pressed="true"],
+.buildTabs [aria-pressed="true"] {
+  background: var(--blue);
+  color: white;
+}
+.buildTabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+.buildTabs button {
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 0 0 1px #d8dce6;
+  font-size: 14px;
+}
+.buildTabs .sprite {
+  width: 22px;
+}
+.choices button:disabled {
+  opacity: 0.54;
+  cursor: default;
+}
+.choices:not(.list) .radio {
+  border-radius: 5px;
+}
+@media (max-width: 920px) {
+  main {
+    padding-top: 8px;
+    min-height: 0;
+  }
+  .peek {
+    top: 6px;
+    left: 6px;
+    bottom: auto;
+    font-size: 11px;
+    padding: 9px 10px;
+  }
+  .parts {
+    bottom: 4px;
+    padding: 2px;
+  }
+  .parts button {
+    font-size: 12px;
+    padding: 8px 14px;
+  }
+  .preview[data-inside]:not(.zoom) .model {
+    margin-top: -25px;
+    width: calc(var(--preview-height) * 1.08);
+  }
+  .preview[data-inside]:not(.zoom) .tools .mono {
+    visibility: hidden;
+  }
+  .progress {
+    gap: 9px;
+  }
+  .progress i {
+    width: 23px;
+  }
+  .guideButton {
+    font-size: 13px;
+  }
+  .preview:not(.zoom) .tools {
+    left: auto;
+  }
+  .preview:not(.zoom) .tools .mono {
+    display: none;
+  }
+  .preview:not(.zoom) .tools button:first-child {
+    display: none;
   }
 }

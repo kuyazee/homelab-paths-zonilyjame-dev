@@ -25,7 +25,7 @@ export async function saveCard(build, name, use) {
   c.fillText(build.links.map(([title]) => title).join(" + "), 62, 408, 510);
   c.fillStyle = "#414e71";
   c.font = '500 22px "IBM Plex Mono", monospace';
-  c.fillText("HP EliteDesk 805 G8 Mini", 62, 561);
+  c.fillText("Mini PC", 62, 561);
   const a = document.createElement("a");
   a.download = build.title.toLowerCase().replaceAll(" ", "-") + ".png";
   a.href = canvas.toDataURL();

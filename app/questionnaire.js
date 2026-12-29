@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useState, useRef } from "react";
 import {
-  Question,
   ArrowRight,
   ArrowLeft,
   Check,
@@ -10,7 +9,6 @@ import {
   ArrowCounterClockwise,
   LinkSimple,
   ArrowUpRight,
-  X,
   ArrowsHorizontal,
   ShareNetwork,
   DownloadSimple,
@@ -20,7 +18,7 @@ import { saveCard } from "./card";
 import { Sprite } from "./sprites";
 import { paths, finalStep, result } from "./paths";
 
-function Preview({ answers, step, spec }) {
+function Preview({ projects, answers, step, spec, inside, setInside }) {
   const [id, i, j] = answers;
   const canvas = useRef(),
     scene = useRef(),
@@ -43,12 +41,12 @@ function Preview({ answers, step, spec }) {
     };
   }, []);
   useEffect(() => {
-    if (id) scene.current?.bounce();
-  }, [id, i, j]);
+    if (ready && id && !inside) scene.current?.bounce(id, i, j);
+  }, [ready, id, i, j, answers, spec]);
   useEffect(() => {
     const el = panel.current;
     el.closest("main").querySelector("section").inert = zoom;
-    document.querySelector("header").inert = zoom;
+
     if (zoom) el.querySelector("button").focus();
     const key = (e) => {
       if (e.key === "Escape") setZoom(false);
@@ -56,12 +54,16 @@ function Preview({ answers, step, spec }) {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [zoom]);
+  useEffect(() => {
+    if (ready) scene.current?.inspect(inside);
+  }, [inside, ready]);
   const path = paths[id];
   const device = {
     home: ["Smart light", "Motion sensor", "Thermometer"],
     media: ["TV", "Music player", "Audio library"],
     files: ["Documents", "Photo folder", "Project folder"],
     dev: ["Code editor", "Ollama", "Dropkiln"],
+    hosting: ["Minecraft", "Valheim", "Terraria"],
     game: ["Controller", "Gamepads", "Arcade stick"],
     apps: ["Dashboard", "Git repo", "Uptime Kuma"],
   };
@@ -76,21 +78,34 @@ function Preview({ answers, step, spec }) {
     media: ["Home network", "Tailscale"],
     files: ["Backup drive", "Backup plan"],
     dev: ["Local terminal", "Laptop via SSH"],
+    hosting: ["Local network", "Friends"],
     game: ["USB drive", "USB drive"],
     apps: ["Browser", "Crit Alarm"],
   };
-  const nodes = spec
-    ? [
-        service,
-        spec.ram ? spec.ram + " GB RAM" : "RAM",
-        spec.storage ? spec.storage + " GB" : "Storage",
-      ]
-    : path
-      ? [service, device[id][i], endpoint[id][j]].filter(Boolean)
-      : [];
+  const selectedServices = projects
+    .map(([key]) => paths[key].base[0])
+    .reverse();
+  const nodes =
+    step === 0 && selectedServices.length > 1
+      ? selectedServices.length > 3
+        ? [
+            ...selectedServices.slice(0, 2),
+            "+" + (selectedServices.length - 2) + " more",
+          ]
+        : selectedServices
+      : spec
+        ? [
+            service,
+            spec.ram ? spec.ram + " GB RAM" : "RAM",
+            spec.storage ? spec.storage + " GB" : "Storage",
+          ]
+        : path
+          ? [service, device[id][i], endpoint[id][j]].filter(Boolean)
+          : [];
   return (
     <aside
       className={zoom ? "preview zoom" : "preview"}
+      data-inside={inside || undefined}
       ref={panel}
       aria-label="Build preview"
     >
@@ -118,19 +133,22 @@ function Preview({ answers, step, spec }) {
           </button>
         </div>
       </div>
+      {ready && (
+        <button
+          className="peek"
+          onClick={() => setInside(inside ? null : "inside")}
+        >
+          {inside ? "Close case" : "See inside"}
+        </button>
+      )}
       <div className="model">
-        {!ready && (
-          <img
-            src="./mini.webp"
-            alt="HP EliteDesk 805 G8 Mini with a sleeping cat"
-          />
-        )}
+        {!ready && <img src="./mini.webp" alt="Mini PC with a sleeping cat" />}
         <canvas
           ref={canvas}
           tabIndex={ready ? 0 : -1}
-          aria-label="HP EliteDesk 805 G8 Mini. Drag or use arrow keys to rotate. Press Home to reset."
+          aria-label="Mini PC. Drag or use arrow keys to rotate. Press Home to reset."
         />
-        {nodes.length === 0 ? (
+        {inside && ready ? null : nodes.length === 0 ? (
           <div className="sleep" aria-hidden="true">
             <span>z</span>
             <span>z</span>
@@ -138,6 +156,11 @@ function Preview({ answers, step, spec }) {
           </div>
         ) : (
           <div className="network" aria-hidden="true">
+            <div className="signals" key={JSON.stringify([answers, spec])}>
+              {Array.from({ length: 8 }, (_, n) => (
+                <i key={n} style={{ "--angle": n * 45 + "deg" }} />
+              ))}
+            </div>
             {nodes.map((n, index) => (
               <div key={n} className={"node n" + index}>
                 {!index && <Sprite id={id} />}
@@ -146,7 +169,7 @@ function Preview({ answers, step, spec }) {
             ))}
           </div>
         )}
-        {!id && (
+        {!id && !inside && (
           <>
             <i className="spark" />
             <i className="spark second" />
@@ -169,30 +192,73 @@ function Preview({ answers, step, spec }) {
           </div>
         )}
       </div>
-      <div className="caption">
-        HP EliteDesk 805 G8 Mini
-        {ready && (
-          <small>
-            <ArrowsHorizontal size={18} />
-            Drag to rotate
-          </small>
-        )}
-      </div>
+      {inside && ready ? (
+        <div className="parts">
+          {[
+            ["inside", "All parts"],
+            ["ram", "RAM"],
+            ["storage", "SSD"],
+          ].map(([mode, label]) => (
+            <button
+              key={mode}
+              aria-pressed={mode === inside}
+              onClick={() => setInside(mode)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div className="caption">
+          Mini PC
+          {ready && (
+            <small>
+              <ArrowsHorizontal size={18} />
+              Drag to rotate
+            </small>
+          )}
+        </div>
+      )}
     </aside>
   );
 }
-export default function Page() {
+export default function Page({ children }) {
   const [step, setStep] = useState(0),
-    [answers, setAnswers] = useState([]),
+    [projects, setProjects] = useState([]),
+    [index, setIndex] = useState(0),
+    [inside, setInside] = useState(null),
     [copied, setCopied] = useState("");
+  const answers = projects[index] || [];
   const [id, i] = answers;
+  const many = projects.length > 1;
+  const encode = () => projects.map((a) => a.join("-")).join("+");
+  const selected = (value) =>
+    step === 0 ? projects.some((a) => a[0] === value) : answers[step] === value;
+  function choose(value) {
+    setInside(null);
+    if (step === 0) {
+      const next = selected(value)
+        ? projects.filter((a) => a[0] !== value)
+        : [...projects, [value]];
+      setProjects(
+        next.map((a) =>
+          next.length > 1 && a[0] === "home" && a[2] === 0 ? a.slice(0, 2) : a,
+        ),
+      );
+      setIndex(Math.max(0, next.length - 1));
+    } else
+      setProjects(
+        projects.map((a, k) =>
+          k === index ? [...a.slice(0, step), value] : a,
+        ),
+      );
+  }
   const path = paths[id],
     done = step === 3;
   const [planning, setPlanning] = useState(false),
     [spec, setSpec] = useState({});
   const [native, setNative] = useState(false);
-  const help = useRef(),
-    heading = useRef();
+  const heading = useRef();
   function go(n) {
     setStep(n);
     setCopied("");
@@ -204,26 +270,38 @@ export default function Page() {
   function reset() {
     setSpec({});
     history.replaceState(null, "", location.href.split("#")[0]);
-    setAnswers([]);
+    setProjects([]);
+    setIndex(0);
+    setInside(null);
     go(0);
   }
   useEffect(() => {
     setNative(Boolean(navigator.share));
     function open() {
       setPlanning(false);
+      setInside(null);
       setSpec({});
       const selected = location.hash.slice(1);
       if (Object.hasOwn(paths, selected)) {
-        setAnswers([selected]);
+        setProjects([[selected]]);
+        setIndex(0);
         go(1);
         return;
       }
-      const match = location.hash.match(/^#([a-z]+)-([012])-([01])$/);
-      if (match && Object.hasOwn(paths, match[1])) {
-        setAnswers([match[1], +match[2], +match[3]]);
+      const parts = selected
+        .split("+")
+        .map((x) => x.match(/^([a-z]+)-([012])-([01])$/));
+      if (
+        parts.every((m) => m && Object.hasOwn(paths, m[1])) &&
+        new Set(parts.map((m) => m[1])).size === parts.length
+      ) {
+        setProjects(parts.map(([, key, a, b]) => [key, +a, +b]));
+        setIndex(0);
         go(3);
       } else {
-        setAnswers([]);
+        setProjects([]);
+        setIndex(0);
+        setInside(null);
         setStep(0);
       }
     }
@@ -240,7 +318,7 @@ export default function Page() {
           ? finalStep(id)[1].map(([name], n) => [n, name])
           : [];
   const build = done ? result(answers) : null;
-  const shareURL = () => location.href.split("#")[0] + "#" + answers.join("-");
+  const shareURL = () => location.href.split("#")[0] + "#" + encode();
   async function copy() {
     try {
       await navigator.clipboard.writeText(shareURL());
@@ -262,52 +340,74 @@ export default function Page() {
     }
   }
   function next() {
-    if (step === 2) history.replaceState(null, "", "#" + answers.join("-"));
+    setInside(null);
+    if (step === 0) setIndex(0);
+    if (step === 2) {
+      if (index + 1 < projects.length) {
+        setIndex(index + 1);
+        go(1);
+        return;
+      }
+      history.replaceState(null, "", "#" + encode());
+      setIndex(0);
+    }
     go(step + 1);
   }
   return (
     <>
-      <header>
-        <div className="logo">
-          <svg
-            width="36"
-            height="36"
-            viewBox="0 0 36 36"
-            fill="currentColor"
-            aria-hidden="true"
-          >
-            <path d="M18 1 35 10 18 19 1 10ZM1 15l17 9 17-9v6l-17 9-17-9Z" />
-            <path d="m1 25 17 9 17-9v4l-17 9-17-9Z" />
-          </svg>
-          Homelab Paths
-        </div>
-        <button className="help" onClick={() => help.current.showModal()}>
-          <Question size={20} />
-          How it works
-        </button>
-      </header>
+      {children}
       <main>
         {planning && build ? (
           <Upgrades
+            onInspect={setInside}
             title={build.title}
             answers={answers}
             spec={spec}
             setSpec={setSpec}
             close={() => {
               setPlanning(false);
+              setInside(null);
               go(3);
             }}
           />
         ) : (
           <section key={step}>
             <div className="progress mono">
-              {done ? "Your build" : `Step 0${step + 1} / 03`}
+              {done
+                ? "Your build"
+                : step === 0
+                  ? "Pick one or more"
+                  : many
+                    ? "Project " + (index + 1) + " / " + projects.length
+                    : "Step 0" + (step + 1) + " / 03"}
               <div>
                 {[0, 1, 2].map((n) => (
                   <i key={n} className={step >= n ? "on" : ""} />
                 ))}
               </div>
+              <button className="guideButton" popoverTarget="guides">
+                Guides
+              </button>
             </div>
+            {done && many && (
+              <div className="buildTabs">
+                {projects.map(([key], k) => (
+                  <button
+                    key={key}
+                    aria-pressed={k === index}
+                    onClick={() => {
+                      setIndex(k);
+                      setSpec({});
+                      setCopied("");
+                      setInside(null);
+                    }}
+                  >
+                    <Sprite id={key} />
+                    {paths[key].name}
+                  </button>
+                ))}
+              </div>
+            )}
             <h1 ref={heading} tabIndex="-1">
               {done ? (
                 build.title
@@ -327,6 +427,9 @@ export default function Page() {
                 <p>
                   {path.name} · {path.options[i][0]}
                 </p>
+                {many && id === "game" && (
+                  <p>Booting Batocera pauses the other services on this PC.</p>
+                )}
                 <ol>
                   {build.steps.map((text) => (
                     <li key={text}>{text}</li>
@@ -344,36 +447,41 @@ export default function Page() {
                     </a>
                   ))}
                 </div>
-                <button
-                  className="primary plan"
-                  onClick={() => setPlanning(true)}
-                >
-                  Plan upgrades <ArrowRight size={20} />
-                </button>
-                <div className="sharing">
-                  <button onClick={copy}>
-                    <LinkSimple size={22} />
-                    {copied === "Copied!" ? copied : "Copy link"}
-                  </button>
+                <div className="resultDock">
                   <button
-                    className="back"
-                    onClick={() =>
-                      saveCard(build, path.name, path.options[i][0])
-                    }
+                    className="primary plan"
+                    onClick={() => {
+                      setInside("inside");
+                      setPlanning(true);
+                    }}
                   >
-                    <DownloadSimple size={20} />
-                    Save card
+                    Plan upgrades <ArrowRight size={20} />
                   </button>
-                  {native && (
-                    <button className="back" onClick={share}>
-                      <ShareNetwork size={20} />
-                      Share
+                  <div className="sharing">
+                    <button onClick={copy}>
+                      <LinkSimple size={22} />
+                      {copied === "Copied!" ? copied : "Copy link"}
                     </button>
-                  )}
-                  <button className="back" onClick={reset}>
-                    <ArrowCounterClockwise size={20} />
-                    Start over
-                  </button>
+                    <button
+                      className="back"
+                      onClick={() =>
+                        saveCard(build, path.name, path.options[i][0])
+                      }
+                    >
+                      <DownloadSimple size={20} />
+                      Save card
+                    </button>
+                    {native && (
+                      <button className="back" onClick={share}>
+                        <ShareNetwork size={20} />
+                        Share
+                      </button>
+                    )}
+                    <button className="back" onClick={reset}>
+                      <ArrowCounterClockwise size={20} />
+                      Start over
+                    </button>
+                  </div>
                 </div>
                 {copied.startsWith("http") && (
                   <input
@@ -388,7 +496,7 @@ export default function Page() {
               <>
                 <p>
                   {step === 0
-                    ? "Pick a starting point for your first homelab."
+                    ? "Choose your projects. Each gets its own setup guide."
                     : step === 1
                       ? path.name
                       : path.options[i][0]}
@@ -397,15 +505,18 @@ export default function Page() {
                   {choices.map(([value, name]) => (
                     <button
                       key={value}
-                      aria-pressed={answers[step] === value}
-                      onClick={() =>
-                        setAnswers([...answers.slice(0, step), value])
+                      aria-pressed={selected(value)}
+                      disabled={
+                        many && step === 2 && id === "home" && value === 0
                       }
+                      onClick={() => choose(value)}
                     >
                       {!step && <Sprite id={value} />}
-                      {name}
+                      {many && step === 2 && id === "home" && value === 0
+                        ? "Unavailable with other projects"
+                        : name}
                       <span className="radio">
-                        {answers[step] === value && <Check weight="bold" />}
+                        {selected(value) && <Check weight="bold" />}
                       </span>
                     </button>
                   ))}
@@ -415,7 +526,11 @@ export default function Page() {
                     <button
                       className="back"
                       onClick={() => {
-                        setAnswers(answers.slice(0, step));
+                        if (step === 1 && index > 0) {
+                          setIndex(index - 1);
+                          go(2);
+                          return;
+                        }
                         go(step - 1);
                       }}
                     >
@@ -427,7 +542,11 @@ export default function Page() {
                     disabled={answers[step] == null}
                     onClick={next}
                   >
-                    {step === 2 ? "See my build" : "Continue"}
+                    {step === 2
+                      ? index + 1 < projects.length
+                        ? "Next project"
+                        : "See my build"
+                      : "Continue"}
                     <ArrowRight size={20} weight="bold" />
                   </button>
                 </div>
@@ -435,22 +554,15 @@ export default function Page() {
             )}
           </section>
         )}
-        <Preview spec={planning ? spec : null} answers={answers} step={step} />
+        <Preview
+          projects={projects}
+          inside={inside}
+          setInside={setInside}
+          spec={planning ? spec : null}
+          answers={answers}
+          step={step}
+        />
       </main>
-      <dialog ref={help} aria-labelledby="guide-title">
-        <button aria-label="Close" onClick={() => help.current.close()}>
-          <X />
-        </button>
-        <h2 id="guide-title">How it works</h2>
-        <p>
-          Choose one job for your mini PC. Two quick questions narrow it down to
-          a setup guide you can share.
-        </p>
-        <p>
-          Drag the EliteDesk to look around, or use the arrow keys. Your answers
-          stay in this browser until you share the link.
-        </p>
-      </dialog>
     </>
   );
 }
