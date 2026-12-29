@@ -106,3 +106,44 @@ test("a faster switch only helps when the devices can keep up", () => {
   expect(network(2.5)).toContain("fast enough");
   expect(network(10)).toContain("fast enough");
 });
+
+test("RAM layouts and drive types follow the selected hardware", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 659 });
+  await page.goto("/#media-0-0");
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  const selected = (name) =>
+    expect(button(name)).toHaveAttribute("aria-pressed", "true");
+  await button("Plan upgrades").click();
+  await selected("NVMe");
+  for (const [ram, layout] of [
+    [8, "1 × 8 GB"],
+    [16, "2 × 8 GB"],
+    [32, "2 × 16 GB"],
+    [64, "2 × 32 GB"],
+  ]) {
+    await button(ram + " GB").click();
+    await selected(layout);
+  }
+  await button("1 × 64 GB").click();
+  await button("2.5″ SATA SSD").click();
+  await button("512 GB").click();
+  await selected("2.5″ SATA SSD");
+  await button("2.5″ HDD").click();
+  await button("Continue").click();
+  await button("Back").click();
+  await selected("1 × 64 GB");
+  await selected("2.5″ HDD");
+  await page
+    .getByRole("group", { name: "RAM", exact: true })
+    .getByText("Custom")
+    .click();
+  await page.getByRole("spinbutton").fill("15");
+  await selected("1 × 15 GB");
+  await expect(button("2 sticks")).toBeDisabled();
+  await expect(button("Continue")).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+});

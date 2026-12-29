@@ -1,0 +1,43 @@
+.upgrade .part-options {
+  display: flex;
+  margin-top: 8px;
+  background: #eceef4;
+  border-radius: 12px;
+  padding: 3px;
+  gap: 3px;
+}
+
+.upgrade .part-options button {
+  flex: 1 0 auto;
+  min-height: 44px;
+  padding: 4px;
+  border-radius: 9px;
+  font-size: clamp(12px, 3.5vw, 15px);
+  color: #444e66;
+}
+
+.upgrade .part-options button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.upgrade .part-options button[aria-pressed="true"] {
+  background: white;
+  color: #2146de;
+  box-shadow: 0 1px 4px #19264821;
+}
+
+@media (max-width: 920px) {
+  main .upgrade:has(.part-options) h1 {
+    font-size: clamp(25px, 7vw, 36px);
+    margin: 8px 0;
+  }
+
+  main .upgrade:has(.part-options) fieldset {
+    margin-top: 12px;
+  }
+
+  main .upgrade:has(.part-options) legend {
+    margin-bottom: 6px;
+  }
+}

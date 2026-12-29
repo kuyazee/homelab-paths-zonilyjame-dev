@@ -41,8 +41,8 @@ function Preview({ projects, answers, step, spec, inside, setInside }) {
     };
   }, []);
   useEffect(() => {
-    if (ready && id && !inside) scene.current?.bounce(id, i, j);
-  }, [ready, id, i, j, answers, spec]);
+    if (ready) scene.current?.build(id, i, j);
+  }, [ready, id, i, j]);
   useEffect(() => {
     const el = panel.current;
     el.closest("main").querySelector("section").inert = zoom;
@@ -55,8 +55,8 @@ function Preview({ projects, answers, step, spec, inside, setInside }) {
     return () => window.removeEventListener("keydown", key);
   }, [zoom]);
   useEffect(() => {
-    if (ready) scene.current?.inspect(inside);
-  }, [inside, ready]);
+    if (ready) scene.current?.inspect(inside, spec);
+  }, [inside, ready, spec]);
   const path = paths[id];
   const device = {
     home: ["Smart light", "Motion sensor", "Thermometer"],
@@ -106,6 +106,7 @@ function Preview({ projects, answers, step, spec, inside, setInside }) {
     <aside
       className={zoom ? "preview zoom" : "preview"}
       data-inside={inside || undefined}
+      data-world={ready && !inside ? id : undefined}
       ref={panel}
       aria-label="Build preview"
     >
@@ -154,13 +155,8 @@ function Preview({ projects, answers, step, spec, inside, setInside }) {
             <span>z</span>
             <span>Z</span>
           </div>
-        ) : (
+        ) : ready ? null : (
           <div className="network" aria-hidden="true">
-            <div className="signals" key={JSON.stringify([answers, spec])}>
-              {Array.from({ length: 8 }, (_, n) => (
-                <i key={n} style={{ "--angle": n * 45 + "deg" }} />
-              ))}
-            </div>
             {nodes.map((n, index) => (
               <div key={n} className={"node n" + index}>
                 {!index && <Sprite id={id} />}
@@ -196,11 +192,25 @@ function Preview({ projects, answers, step, spec, inside, setInside }) {
         <div className="parts">
           {[
             ["inside", "All parts"],
-            ["ram", "RAM"],
-            ["storage", "SSD"],
+            [
+              "ram",
+              spec?.ram
+                ? (spec.sticks || 1) +
+                  " × " +
+                  spec.ram / (spec.sticks || 1) +
+                  " GB"
+                : "RAM",
+            ],
+            [
+              "storage",
+              (spec?.storage ? spec.storage + " GB " : "") +
+                ({ nvme: "NVMe", ssd: "SSD", hdd: "HDD" }[spec?.drive] ||
+                  "Storage"),
+            ],
           ].map(([mode, label]) => (
             <button
               key={mode}
+              aria-label={spec ? "Inspect " + label : undefined}
               aria-pressed={mode === inside}
               onClick={() => setInside(mode)}
             >
@@ -210,7 +220,7 @@ function Preview({ projects, answers, step, spec, inside, setInside }) {
         </div>
       ) : (
         <div className="caption">
-          Mini PC
+          {ready && id ? service : "Mini PC"}
           {ready && (
             <small>
               <ArrowsHorizontal size={18} />

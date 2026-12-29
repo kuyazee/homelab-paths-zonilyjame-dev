@@ -1,5 +1,6 @@
 import { useRef, useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight } from "@phosphor-icons/react/ssr";
+import "./upgrade-parts.css";
 import { recommend } from "./recommend";
 
 const issues = [
@@ -16,7 +17,13 @@ const networkUses = [
   [10, "Editing huge files on the server"],
 ];
 const valid = (n, max) => Number.isInteger(n) && n > 0 && n <= max;
-function Capacity({ label, options, value, change, max }) {
+const driveTypes = [
+  ["nvme", "NVMe"],
+  ["ssd", "2.5″ SATA SSD"],
+  ["hdd", "2.5″ HDD"],
+];
+
+function Capacity({ label, options, value, change, max, children }) {
   const [custom, setCustom] = useState(
     value !== undefined && !options.includes(value),
   );
@@ -66,6 +73,7 @@ function Capacity({ label, options, value, change, max }) {
           )}
         </label>
       )}
+      {children}
     </fieldset>
   );
 }
@@ -77,14 +85,21 @@ export function Upgrades({ answers, spec, setSpec, close, title, onInspect }) {
     h.current.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }, [stage, network]);
-  const { ram, storage, issue, speed, link = 0 } = spec;
+  const { ram, sticks, storage, drive = "nvme", issue, speed, link = 0 } = spec;
+  const hasRam = valid(ram, 1000000);
   const update = (key) => (value) => {
-    if (key === "ram" || key === "storage") onInspect?.(key);
-    setSpec((prev) => ({ ...prev, [key]: value }));
+    if (key === "ram" || key === "sticks") onInspect?.("ram");
+    if (key === "storage" || key === "drive") onInspect?.("storage");
+    setSpec((prev) => ({
+      drive: "nvme",
+      ...prev,
+      [key]: value,
+      ...(key === "ram" && { sticks: value >= 16 && value % 2 === 0 ? 2 : 1 }),
+    }));
   };
   const ready =
     stage === 0
-      ? valid(ram, 1000000) && valid(storage, 1000000)
+      ? hasRam && valid(storage, 1000000)
       : issue && (issue !== "network" || (network && speed));
   const plan = stage === 2 ? recommend(answers, spec) : null;
   return (
@@ -113,14 +128,50 @@ export function Upgrades({ answers, spec, setSpec, close, title, onInspect }) {
             value={ram}
             change={update("ram")}
             max={1000000}
-          />
+          >
+            <div
+              className="part-options"
+              role="group"
+              aria-label="Memory sticks"
+            >
+              {[1, 2].map((count) => {
+                const available = hasRam && ram % count === 0;
+                return (
+                  <button
+                    key={count}
+                    disabled={!available}
+                    aria-pressed={available && sticks === count}
+                    onClick={() => update("sticks")(count)}
+                  >
+                    {available
+                      ? count + " × " + ram / count + " GB"
+                      : count === 1
+                        ? "1 stick"
+                        : "2 sticks"}
+                  </button>
+                );
+              })}
+            </div>
+          </Capacity>
           <Capacity
             label="Total storage"
             options={[128, 256, 512, 1024]}
             value={storage}
             change={update("storage")}
             max={1000000}
-          />
+          >
+            <div className="part-options" role="group" aria-label="Drive type">
+              {driveTypes.map(([type, label]) => (
+                <button
+                  key={type}
+                  aria-pressed={drive === type}
+                  onClick={() => update("drive")(type)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </Capacity>
         </>
       )}
       {stage === 1 && (

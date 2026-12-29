@@ -4,7 +4,9 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 export function makePC(THREE) {
   const pc = new THREE.Group();
   pc.name = "Mini PC";
-  const parts = new Map();
+  const chassis = new Map();
+  const cover = new Map();
+  let parts = chassis;
   const metal = (color, metalness = 0.28, roughness = 0.55) =>
     new THREE.MeshStandardMaterial({ color, metalness, roughness });
   const casePaint = metal(0x565e69);
@@ -41,6 +43,7 @@ export function makePC(THREE) {
     );
   }
   function print(w, h, draw) {
+    if (typeof document === "undefined") return null;
     const canvas = document.createElement("canvas");
     canvas.width = w;
     canvas.height = h;
@@ -50,11 +53,57 @@ export function makePC(THREE) {
     map.anisotropy = 8;
     return map;
   }
-  // Folded lid, chassis seam and inset base.
-  box(black, 0, -0.003, -0.045, 3.96, 0.74, 3.72, 0.054);
-  box(casePaint, 0, 0.06, -0.051, 4, 0.69, 3.732, 0.055);
+  // The bezel and rear I/O panel close the ends of this tray.
+  box(black, 0, -0.311, -0.045, 3.96, 0.124, 3.72, 0.034);
   box(plastic, 0, -0.348, -0.053, 3.99, 0.092, 3.73, 0.026);
   box(rubber, 0, -0.402, 0, 3.79, 0.016, 3.59, 0.008);
+  for (const side of [-1, 1]) {
+    box(casePaint, side * 1.935, 0.013, -0.051, 0.13, 0.596, 3.732, 0.032);
+    box(black, side * 1.93, 0.316, -0.051, 0.108, 0.016, 3.712);
+    for (const z of [-1.65, 1.55]) {
+      add(
+        new THREE.CylinderGeometry(0.098, 0.098, 0.56, 16),
+        trim,
+        side * 1.81,
+        0.03,
+        z,
+      );
+      add(
+        new THREE.CylinderGeometry(0.057, 0.057, 0.012, 16),
+        alloy,
+        side * 1.81,
+        0.31,
+        z,
+      );
+      box(black, side * 1.81, 0.317, z, 0.071, 0.004, 0.018);
+    }
+  }
+
+  const hingeY = 0.356;
+  const hingeZ = -1.925;
+  for (const side of [-1, 1]) {
+    add(
+      new THREE.CylinderGeometry(0.034, 0.034, 0.64, 24).rotateZ(Math.PI / 2),
+      alloy,
+      side * 1.35,
+      hingeY,
+      hingeZ,
+    );
+  }
+  parts = cover;
+  box(casePaint, 0, 0.364, -0.051, 4, 0.082, 3.732, 0.036);
+  for (const side of [-1, 1]) {
+    add(
+      new THREE.CylinderGeometry(0.049, 0.049, 0.43, 24).rotateZ(Math.PI / 2),
+      trim,
+      side * 1.35,
+      hingeY,
+      hingeZ,
+    );
+    box(trim, side * 1.67, 0.296, -0.051, 0.074, 0.058, 3.39, 0.014);
+    box(trim, 0, 0.296, side * 1.704 - 0.051, 3.394, 0.058, 0.074, 0.014);
+    box(alloy, side * 1.27, 0.278, 1.629, 0.27, 0.082, 0.093, 0.018);
+  }
   const lid = print(1024, 1024, (ctx, w, h) => {
     const glow = ctx.createLinearGradient(0, 0, w, h);
     glow.addColorStop(0, "#494d52");
@@ -92,6 +141,15 @@ export function makePC(THREE) {
     -Math.PI / 2,
   );
 
+  add(
+    new THREE.PlaneGeometry(3.28, 3.32),
+    new THREE.MeshStandardMaterial({ map: lid, color: 0xc2c9d1 }),
+    0,
+    0.322,
+    -0.051,
+    Math.PI / 2,
+  );
+  parts = chassis;
   const intake = print(1024, 320, (ctx, w, h) => {
     ctx.fillStyle = "#25282c";
     ctx.fillRect(0, 0, w, h);
@@ -193,15 +251,33 @@ export function makePC(THREE) {
   box(black, -1.41, -0.178, -1.963, 0.294, 0.226, 0.018);
   disc(black, -1.76, -0.093, -1.959, 0.095, 0.052);
   disc(alloy, -1.76, -0.093, -1.988, 0.027, 0.012);
-  for (const [material, geometries] of parts) {
-    const surface = mergeGeometries(geometries);
-    surface
-      .translate(0, 0.002, -0.0045)
-      .scale(4 / 4.01, 0.775 / 0.816, 3.95 / 4.095);
-    const mesh = new THREE.Mesh(surface, material);
-    mesh.castShadow = !material.transparent;
-    mesh.receiveShadow = true;
-    pc.add(mesh);
+  const hinge = new THREE.Group();
+  hinge.name = "Hinged lid";
+  hinge.position.set(
+    0,
+    ((hingeY + 0.002) * 0.775) / 0.816,
+    ((hingeZ - 0.0045) * 3.95) / 4.095,
+  );
+  pc.add(hinge);
+  pc.userData.setOpen = (fraction) => {
+    hinge.rotation.x =
+      -THREE.MathUtils.degToRad(155) * THREE.MathUtils.clamp(fraction, 0, 1);
+  };
+  for (const [batch, parent] of [
+    [chassis, pc],
+    [cover, hinge],
+  ]) {
+    for (const [material, geometries] of batch) {
+      const surface = mergeGeometries(geometries);
+      surface
+        .translate(0, 0.002, -0.0045)
+        .scale(4 / 4.01, 0.775 / 0.816, 3.95 / 4.095);
+      const mesh = new THREE.Mesh(surface, material);
+      mesh.castShadow = !material.transparent;
+      mesh.receiveShadow = true;
+      if (parent === hinge) mesh.position.copy(hinge.position).negate();
+      parent.add(mesh);
+    }
   }
   return pc;
 }

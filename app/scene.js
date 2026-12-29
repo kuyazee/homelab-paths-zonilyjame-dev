@@ -1,3 +1,4 @@
+import { makeWorld } from "./worlds";
 import { components } from "./components3d";
 import { makePersian } from "./persian";
 import * as T from "three";
@@ -88,7 +89,7 @@ export function mount(canvas) {
   const light = new T.DirectionalLight(0xfff4e5, 2.38);
   light.position.set(-4, 9, 4);
   light.castShadow = true;
-  light.shadow.mapSize.set(2048, 2048);
+  light.shadow.mapSize.set(1024, 1024);
   Object.assign(light.shadow.camera, {
     left: -5,
     right: 5,
@@ -153,9 +154,26 @@ export function mount(canvas) {
     pulse = 0;
   let layout,
     mode = null,
-    progress = [0, 0, 0],
-    fromPose = progress,
-    changed = 0;
+    world,
+    spec = { sticks: 1, drive: "nvme" },
+    swapAt = -1000;
+  let open = 0,
+    startOpen = 0,
+    changed = -2000,
+    focus = [0, 0],
+    fromFocus = focus,
+    focused = -1000;
+  let stage = 0,
+    startStage = 0;
+  const { lerp, smoothstep, clamp } = T.MathUtils;
+  function disposeObject(o) {
+    if (!o.isMesh) return;
+    o.geometry.dispose();
+    for (const m of [o.material].flat()) {
+      m.map?.dispose();
+      m.dispose();
+    }
+  }
   function draw(t) {
     frame = 0;
     const diff = target - root.rotation.y;
@@ -165,36 +183,62 @@ export function mount(canvas) {
         ? 1
         : T.MathUtils.clamp((t - pulse) / 1450, 0, 1);
     pose(q);
-    const time = reduced.matches
-      ? 1
-      : T.MathUtils.smoothstep(t - changed, 0, 840);
-    if (layout) {
-      const destination = [
-        Number(!!mode),
-        Number(mode === "ram"),
-        Number(mode === "storage"),
-      ];
-      progress = fromPose.map((v, i) =>
-        T.MathUtils.lerp(v, destination[i], time),
-      );
-      const open = progress[0];
-      const slide = T.MathUtils.smoothstep(open, 0, 0.38);
-      cat.position.x = -0.24 - slide * 1.36;
-      cat.position.y = 0.34 + Math.sin(slide * Math.PI) * 0.47;
-      cat.scale.setScalar(1 - slide);
-      cat.visible = slide < 1;
-      pot.scale.setScalar(1 - slide);
-      pot.visible = slide < 1;
-      potShadow.material.opacity = 0.46 * (1 - slide);
-      layout(...progress);
-      const shift = open * 0.94;
-      camera.position.set(6, 5.7 + shift, 10);
-      camera.lookAt(0, 0.24 + shift, 0);
-      camera.zoom = 1 - 0.08 * open;
-      camera.updateProjectionMatrix();
+    const elapsed = reduced.matches ? 5000 : Math.max(0, t - pulse);
+    const time = reduced.matches ? 1 : clamp((t - changed) / 1450, 0, 1);
+    open = lerp(startOpen, Number(!!mode), time);
+    const clear = smoothstep(open, 0, 0.19);
+    stage = lerp(startStage, Number(!!world), smoothstep(elapsed, 0, 510));
+    cat.position.set(
+      -0.24 - 2.32 * stage,
+      0.34 + Math.sin(stage * Math.PI) * 0.92 - 0.79 * stage,
+      0.03 + 1.02 * stage,
+    );
+    cat.scale.setScalar((1 - 0.36 * stage) * (1 - clear));
+    cat.visible = pot.visible = clear < 1;
+    pot.scale.setScalar(1 - clear);
+    potShadow.material.opacity = 0.46 * (1 - clear);
+    if (world) {
+      world.group.visible = clear < 1;
+      world.group.scale.setScalar(1 - clear);
+      world.animate(Math.min(4, (elapsed - 255) / 1000));
     }
+    const swap = reduced.matches ? 1 : clamp((t - swapAt) / 460, 0, 1);
+    const aim = reduced.matches ? 1 : smoothstep(t - focused, 0, 420);
+    if (layout) {
+      pc.userData.setOpen(smoothstep(open, 0.19, 0.66));
+      focus = fromFocus.map((v, n) =>
+        lerp(v, Number(mode === ["ram", "storage"][n]), aim),
+      );
+      layout(
+        smoothstep(open, 0.66, 1),
+        ...focus,
+        spec,
+        Math.sin(Math.PI * swap),
+      );
+    }
+    // Pull back while the leading edge sweeps above the chassis.
+    const swing =
+      smoothstep(open, 0.19, 0.44) * (1 - smoothstep(open, 0.5, 0.73));
+    const shift =
+      lerp(0.59 * stage, 1.12, smoothstep(open, 0, 0.51)) + 0.54 * swing;
+    camera.position.set(6, 5.7 + shift, 10);
+    camera.lookAt(0, 0.24 + shift, 0);
+    camera.zoom =
+      1 -
+      0.15 * swing -
+      0.13 * smoothstep(open, 0, 0.51) -
+      0.04 * stage * (1 - open);
+    camera.updateProjectionMatrix();
     renderer.render(scene, camera);
-    if (Math.abs(diff) > 0.001 || q < 1 || (layout && time < 1)) request();
+    if (
+      Math.abs(diff) > 0.001 ||
+      q < 1 ||
+      time < 1 ||
+      aim < 1 ||
+      swap < 1 ||
+      (world && !mode && elapsed < 4255)
+    )
+      request();
   }
   function request() {
     if (!frame) frame = requestAnimationFrame(draw);
@@ -239,31 +283,49 @@ export function mount(canvas) {
       target = 0;
       request();
     },
-    inspect(next) {
-      if (next === mode) return;
-      layout ??= components(root, block);
-      fromPose = progress;
-      changed = performance.now();
-      mode = next;
+    inspect(next, selection) {
+      const parts = {
+        sticks: selection?.sticks || 1,
+        drive: selection?.drive || "nvme",
+        ram: selection?.ram,
+        storage: selection?.storage,
+      };
+      const now = performance.now();
+      if (JSON.stringify(parts) !== JSON.stringify(spec)) {
+        swapAt = now;
+        spec = parts;
+      }
+      if (!!mode !== !!next) {
+        layout ??= components(root, block);
+        startOpen = open;
+        changed = now;
+        target = 0;
+      }
+      if (next !== mode) {
+        fromFocus = focus;
+        focused = now;
+        mode = next;
+      }
       request();
     },
-    bounce(id, i, j) {
-      react(id, i, j);
-      pulse = performance.now();
+    build(id, i, j) {
+      if (world) {
+        root.remove(world.group);
+        world.group.traverse(disposeObject);
+      }
+      world = id ? makeWorld(id, i, j, block) : null;
+      if (world) {
+        root.add(world.group);
+        react(id, i, j);
+      }
+      startStage = stage;
+      pulse = id || stage ? performance.now() : 0;
       request();
     },
     dispose() {
       observer.disconnect();
       cancelAnimationFrame(frame);
-      scene.traverse((o) => {
-        if (o.isMesh) {
-          o.geometry.dispose();
-          for (let m of [o.material].flat()) {
-            m.map?.dispose();
-            m.dispose();
-          }
-        }
-      });
+      scene.traverse(disposeObject);
       light.shadow.dispose();
       renderer.dispose();
     },

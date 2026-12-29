@@ -1106,51 +1106,6 @@ body:has(.zoom) .directory {
 .choices:not(.list) button:last-child {
   grid-column: 1/-1;
 }
-.signals {
-  position: absolute;
-  left: 50%;
-  top: 51%;
-  pointer-events: none;
-}
-.signals i {
-  position: absolute;
-  width: 9px;
-  height: 9px;
-  background: #355bff;
-  opacity: 0;
-  animation: scatter 0.87s var(--curve) both;
-}
-.signals i:nth-child(odd) {
-  background: #ffa32c;
-  animation-delay: 65ms;
-}
-@keyframes scatter {
-  0% {
-    transform: rotate(var(--angle)) translateY(0);
-    opacity: 0;
-  }
-  18% {
-    opacity: 1;
-  }
-  100% {
-    transform: rotate(var(--angle)) translateY(clamp(76px, 15vw, 220px))
-      rotate(180deg) scale(0.55);
-    opacity: 0;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .node:after {
-    animation: connect 0.52s var(--curve) both;
-  }
-  @keyframes connect {
-    from {
-      clip-path: inset(0 0 100%);
-    }
-    to {
-      clip-path: inset(0);
-    }
-  }
-}
 @media (min-width: 921px) {
   .choices:not(.list) {
     margin: 24px 0;
@@ -1344,5 +1299,47 @@ main {
   }
   .preview:not(.zoom) .tools button:first-child {
     display: none;
+  }
+}
+
+.preview {
+  transition: background-color 0.55s ease;
+}
+.preview[data-world="home"] {
+  background-color: #fff0db;
+}
+.preview[data-world="media"] {
+  background-color: #f6eaff;
+}
+.preview[data-world="files"] {
+  background-color: #dff6f1;
+}
+.preview[data-world="dev"] {
+  background-color: #def4ff;
+}
+.preview[data-world="game"] {
+  background-color: #ffe8ef;
+}
+.preview[data-world="hosting"] {
+  background-color: #e5f6dd;
+}
+.parts {
+  max-width: 98%;
+}
+@media (max-width: 400px) {
+  .parts button {
+    padding-inline: 8px;
+    overflow-wrap: anywhere;
+  }
+}
+@media (min-width: 921px) {
+  .preview[data-inside] .peek {
+    bottom: auto;
+    top: 82px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .preview {
+    transition: none;
   }
 }
