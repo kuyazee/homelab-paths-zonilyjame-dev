@@ -45,7 +45,7 @@ for (const path of paths) {
     await button(page, "Copy link").click();
     await expect
       .poll(() => page.evaluate(() => window.copiedLink))
-      .toMatch(/#.+/);
+      .toMatch(/\?build=.+/);
     const link = await page.evaluate(() => window.copiedLink);
     const title = await page.locator("h1").textContent();
     const guide = page.locator('main a[href^="https://"]').first();
@@ -57,16 +57,16 @@ for (const path of paths) {
     }
     if (path === "Game hosting") {
       await expect(guide).toContainText("AMP");
-      expect(link).toContain("#hosting-");
+      expect(link).toContain("?build=hosting-");
     }
 
     await page.goto("about:blank");
-    await page.goto("/" + new URL(link).hash);
+    await page.goto("/" + new URL(link).search);
     await expect(page.locator("h1")).toHaveText(title);
     await expect(guide).toHaveAttribute("href", guideURL);
     await button(page, "Start over").click();
     await expect(button(page, path)).toHaveAttribute("aria-pressed", "false");
-    await expect(page).not.toHaveURL(/#.+/);
+    await expect(page).not.toHaveURL(/[?#]/);
     expect(errors).toEqual([]);
   });
 }
@@ -313,7 +313,7 @@ test("one share link restores multiple projects and the parts viewer", async ({
   await click("Continue");
   await click("On my home network");
   await click("See my build");
-  await expect(page).toHaveURL(/#hosting-1-1\+media-0-0$/);
+  await expect(page).toHaveURL(/\?build=hosting-1-1,media-0-0$/);
   await page.reload();
   await expect(page.locator("ol")).toContainText("Valheim");
   await click("Media server");
@@ -326,4 +326,33 @@ test("one share link restores multiple projects and the parts viewer", async ({
     "data-inside",
     "storage",
   );
+});
+
+test("old bookmarks migrate and guide links open without fragments", async ({
+  page,
+}) => {
+  await page.goto("/#hosting-1-1+media-0-0");
+  await expect(page).toHaveURL(/\?build=hosting-1-1,media-0-0$/);
+  await expect(page.locator("ol")).toContainText("Valheim");
+  await page.goto("/guides/media/");
+  await page.locator(".primary").click();
+  await expect(page).toHaveURL(/\?project=media$/);
+  await expect(button(page, "Movies and TV")).toBeVisible();
+  await button(page, "Back").click();
+  await expect(page).not.toHaveURL(/[?#]/);
+});
+test("initial preview defers the 3D bundle until interaction", async ({
+  page,
+}) => {
+  const scripts = [];
+  page.on("request", (r) => {
+    if (r.resourceType() === "script") scripts.push(r.url());
+  });
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  await expect(page.locator(".model img")).toBeVisible();
+  const count = scripts.length;
+  await button(page, "See inside").click();
+  await expect(page.locator(".parts")).toBeVisible();
+  expect(scripts.length).toBeGreaterThan(count);
 });

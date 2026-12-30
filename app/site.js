@@ -3,6 +3,7 @@ export const site =
   (process.env.NEXT_PUBLIC_ORIGIN || "https://kuyazee.github.io") + base;
 export const guides = {
   home: {
+    related: ["apps", "files"],
     title: "How do I turn a mini PC into a smart home hub?",
     answer:
       "Use Home Assistant OS to control compatible lights, sensors and switches from one dashboard. A dedicated mini PC can run it directly. A Linux machine that already hosts other apps can run it in a virtual machine.",
@@ -15,6 +16,7 @@ export const guides = {
     ],
   },
   media: {
+    related: ["files", "game"],
     title: "Can a mini PC stream movies to my TV?",
     answer:
       "Yes. My pick is Emby for streaming movies, TV and music at home. Jellyfin is a good open-source alternative. Start with one folder and one screen.",
@@ -24,6 +26,7 @@ export const guides = {
     source: ["Jellyfin", "https://jellyfin.org/docs/general/quick-start/"],
   },
   files: {
+    related: ["media", "home"],
     title: "How do I keep files in sync with a mini PC?",
     answer:
       "Run Syncthing on the mini PC and another computer. Pair them and share one folder. The mini PC keeps a copy available while the other computer is off.",
@@ -36,6 +39,7 @@ export const guides = {
     ],
   },
   dev: {
+    related: ["apps", "files"],
     title: "Can I run a coding agent on a mini PC?",
     answer:
       "Yes. OpenCode runs in a terminal on the mini PC. It can use a hosted model or a local model served by Ollama. A hosted model leaves more memory free for your project.",
@@ -45,6 +49,7 @@ export const guides = {
     source: ["OpenCode providers", "https://opencode.ai/docs/providers/"],
   },
   game: {
+    related: ["hosting", "media"],
     title: "How do I turn a mini PC into a retro console?",
     answer:
       "Boot Batocera from a spare USB drive, connect the mini PC to a TV and pair a controller. This lets you try the setup without replacing your usual operating system.",
@@ -57,6 +62,7 @@ export const guides = {
     ],
   },
   hosting: {
+    related: ["game", "apps"],
     title: "Can I host a game server on a mini PC?",
     answer:
       "Yes. CubeCoders AMP is a paid game server panel for Windows and Linux. Start with one Minecraft, Valheim or Terraria world on your home network.",
@@ -66,6 +72,7 @@ export const guides = {
     source: ["Tailscale", "https://tailscale.com/kb/1017/install"],
   },
   apps: {
+    related: ["dev", "home"],
     title: "How do I host my first app on a mini PC?",
     answer:
       "Start with a supported Linux installation and deploy one small app through Coolify. OpenShip is another option for projects deployed from Git.",
@@ -76,7 +83,7 @@ export const guides = {
   },
 };
 export function metadata(title, description, path = "") {
-  const url = site + path;
+  const url = site + (path || "/");
   const image = {
     url: site + "/social.png",
     width: 1200,
@@ -86,11 +93,13 @@ export function metadata(title, description, path = "") {
   return {
     title,
     description,
+    applicationName: "Homelab Paths",
     alternates: { canonical: url },
     openGraph: {
       title,
       description,
       url,
+      locale: "en_US",
       siteName: "Homelab Paths",
       type: path ? "article" : "website",
       images: [image],

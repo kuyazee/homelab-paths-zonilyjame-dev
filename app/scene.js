@@ -7,7 +7,7 @@ import { makePC } from "./hardware";
 
 function block(group, color, x, y, z, w, h, d, r = 0.014) {
   const m = new T.Mesh(
-    new RoundedBoxGeometry(w, h, d, 2, r),
+    new RoundedBoxGeometry(w, h, d, r < 0.04 ? 1 : 2, r),
     new T.MeshStandardMaterial({ color, roughness: 0.78 }),
   );
   m.position.set(x, y, z);
@@ -89,7 +89,8 @@ export function mount(canvas) {
   const light = new T.DirectionalLight(0xfff4e5, 2.38);
   light.position.set(-4, 9, 4);
   light.castShadow = true;
-  light.shadow.mapSize.set(1024, 1024);
+  const shadowSize = canvas.clientWidth < 400 ? 512 : 1024;
+  light.shadow.mapSize.set(shadowSize, shadowSize);
   Object.assign(light.shadow.camera, {
     left: -5,
     right: 5,
@@ -148,9 +149,6 @@ export function mount(canvas) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let frame,
     target = 0,
-    start,
-    from,
-    active = false,
     pulse = 0;
   let layout,
     mode = null,
@@ -256,32 +254,9 @@ export function mount(canvas) {
     request();
   });
   observer.observe(canvas);
-  canvas.onpointerdown = (e) => {
-    active = true;
-    start = e.clientX;
-    from = target;
-    canvas.setPointerCapture(e.pointerId);
-  };
-  canvas.onpointermove = (e) => {
-    if (active) {
-      target = from + (e.clientX - start) * 0.012;
-      request();
-    }
-  };
-  canvas.onlostpointercapture = () => {
-    active = false;
-  };
-  canvas.onkeydown = (e) => {
-    if (["ArrowRight", "ArrowLeft", "Home"].includes(e.key)) {
-      e.preventDefault();
-      target =
-        e.key === "Home" ? 0 : target + (e.key === "ArrowRight" ? 0.35 : -0.35);
-      request();
-    }
-  };
   return {
-    reset() {
-      target = 0;
+    rotate(angle) {
+      target = angle;
       request();
     },
     inspect(next, selection) {

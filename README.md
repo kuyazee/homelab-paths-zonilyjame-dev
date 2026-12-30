@@ -7,7 +7,7 @@
 
 [![A walkthrough of the media server path, from picking a project to setting up Emby](assets/walkthrough.webp)](https://kuyazee.github.io/homelab-paths-zonilyjame-dev/)
 
-Say you want to watch the movies on your hard drive from the couch. Pick **Media server → Movies and TV → On my home network**. You’ll get [Sofa Cinema](https://kuyazee.github.io/homelab-paths-zonilyjame-dev/#media-0-0), a short setup guide for Emby or Jellyfin that ends with playing one file on your TV.
+Say you want to watch the movies on your hard drive from the couch. Pick **Media server → Movies and TV → On my home network**. You’ll get [Sofa Cinema](https://kuyazee.github.io/homelab-paths-zonilyjame-dev/?build=media-0-0), a short setup guide for Emby or Jellyfin that ends with playing one file on your TV.
 
 That’s a good first night with a home server.
 
@@ -25,7 +25,7 @@ That’s a good first night with a home server.
 
 Pick as many projects as you like. Each gets its own guide. Drag the mini PC to look around, or choose **See inside** to find the RAM and SSD.
 
-**Copy link** lets a friend open the same build. **Save card** gives you a PNG to post. Your choices live in the part of the URL after `#`. There’s no account or survey database.
+**Copy link** lets a friend open the same build. **Save card** gives you a PNG to post. The `?build=` part of the link contains your project choices. Like any query string, it can appear in hosting logs. There’s no account or survey database.
 
 ## Run it locally
 

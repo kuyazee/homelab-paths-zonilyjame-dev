@@ -2,7 +2,7 @@ import Questionnaire from "./questionnaire";
 import { site, base, guides, metadata as describe } from "./site";
 
 export const metadata = describe(
-  "Homelab Paths | What can I do with a mini PC?",
+  "Mini PC Homelab Planner & Home Server Guides | Homelab Paths",
   "Plan your first home server in three questions. Explore seven mini PC projects, including Emby, Jellyfin, Home Assistant and game hosting with AMP.",
 );
 export default function Page() {
@@ -12,6 +12,18 @@ export default function Page() {
     name: "Homelab Paths",
     url: site + "/",
     description: metadata.description,
+    inLanguage: "en",
+    image: site + "/social.png",
+    featureList: [
+      "Choose mini PC projects",
+      "Preview a 3D build",
+      "Plan hardware upgrades",
+    ],
+    hasPart: Object.entries(guides).map(([id, g]) => ({
+      "@type": "TechArticle",
+      headline: g.title,
+      url: site + "/guides/" + id + "/",
+    })),
     applicationCategory: "UtilitiesApplication",
     operatingSystem: "Web browser",
     isAccessibleForFree: true,

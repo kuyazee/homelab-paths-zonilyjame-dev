@@ -181,7 +181,7 @@ test("editing the media source keeps the chosen playback device", async ({
     page.getByRole("button", { name: "On my home network", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
   await click("See my build");
-  await expect(page).toHaveURL(/#media-1-0$/);
+  await expect(page).toHaveURL(/\?build=media-1-0$/);
 });
 
 test("a cinema becomes a listening room without removing the router", () => {

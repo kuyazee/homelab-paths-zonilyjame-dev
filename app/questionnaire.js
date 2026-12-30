@@ -24,25 +24,45 @@ function Preview({ projects, answers, step, spec, inside, setInside }) {
     scene = useRef(),
     panel = useRef();
   const [zoom, setZoom] = useState(false),
-    [ready, setReady] = useState(false);
+    [ready, setReady] = useState(false),
+    [unavailable, setUnavailable] = useState(false),
+    [engaged, setEngaged] = useState(false);
+
+  const rotation = useRef(0),
+    drag = useRef(null);
+  function rotate(angle) {
+    rotation.current = angle;
+    scene.current?.rotate(angle);
+  }
+  function activate() {
+    setEngaged(true);
+  }
   useEffect(() => {
+    if (id || zoom || inside) setEngaged(true);
+  }, [id, zoom, inside]);
+  useEffect(() => {
+    if (!engaged) return;
     let mounted = true;
     import("./scene")
       .then(({ mount }) => {
         if (mounted) {
           scene.current = mount(canvas.current);
+          scene.current.rotate(rotation.current);
           setReady(true);
         }
       })
-      .catch(() => setReady(false));
+      .catch(() => {
+        if (mounted) setUnavailable(true);
+      });
     return () => {
       mounted = false;
       scene.current?.dispose();
     };
-  }, []);
+  }, [engaged]);
+  const focus = projects.length > 1 && step !== 0 ? id : null;
   useEffect(() => {
-    if (ready) scene.current?.build(projects, step === 0 ? null : id);
-  }, [ready, projects, step, id]);
+    if (ready) scene.current.build(projects, focus);
+  }, [ready, projects, focus]);
   useEffect(() => {
     const el = panel.current;
     el.closest("main").querySelector("section").inert = zoom;
@@ -54,8 +74,12 @@ function Preview({ projects, answers, step, spec, inside, setInside }) {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [zoom]);
+  const opened = !!inside;
   useEffect(() => {
-    if (ready) scene.current?.inspect(inside, spec);
+    rotation.current = 0;
+  }, [opened]);
+  useEffect(() => {
+    if (ready) scene.current.inspect(inside, spec);
   }, [inside, ready, spec]);
   const path = paths[id];
   const device = {
@@ -120,7 +144,7 @@ function Preview({ projects, answers, step, spec, inside, setInside }) {
             <button
               title="Reset view"
               aria-label="Reset view"
-              onClick={() => scene.current.reset()}
+              onClick={() => rotate(0)}
             >
               <ArrowCounterClockwise />
             </button>
@@ -134,7 +158,7 @@ function Preview({ projects, answers, step, spec, inside, setInside }) {
           </button>
         </div>
       </div>
-      {ready && (
+      {!unavailable && (
         <button
           className="peek"
           onClick={() => setInside(inside ? null : "inside")}
@@ -143,10 +167,44 @@ function Preview({ projects, answers, step, spec, inside, setInside }) {
         </button>
       )}
       <div className="model">
-        {!ready && <img src="./mini.webp" alt="Mini PC with a sleeping cat" />}
+        {!ready && (
+          <img
+            src="./mini.webp"
+            width="1152"
+            height="828"
+            fetchPriority="high"
+            srcSet="./mini-small.webp 480w, ./mini-medium.webp 720w, ./mini.webp 1152w"
+            sizes="(max-width: 480px) 240px, (max-width: 920px) 360px, 45vw"
+            alt="Mini PC with a sleeping cat"
+          />
+        )}
         <canvas
           ref={canvas}
-          tabIndex={ready ? 0 : -1}
+          tabIndex={unavailable ? -1 : 0}
+          onFocus={activate}
+          onPointerDown={(e) => {
+            activate();
+            drag.current = { x: e.clientX, angle: rotation.current };
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }}
+          onPointerMove={(e) => {
+            if (drag.current)
+              rotate(drag.current.angle + (e.clientX - drag.current.x) * 0.012);
+          }}
+          onLostPointerCapture={() => {
+            drag.current = null;
+          }}
+          onKeyDown={(e) => {
+            if (["ArrowRight", "ArrowLeft", "Home"].includes(e.key)) {
+              e.preventDefault();
+              activate();
+              rotate(
+                e.key === "Home"
+                  ? 0
+                  : rotation.current + (e.key === "ArrowRight" ? 0.35 : -0.35),
+              );
+            }
+          }}
           aria-label="Mini PC. Drag or use arrow keys to rotate. Press Home to reset."
         />
         {inside && ready ? null : nodes.length === 0 ? (
@@ -155,7 +213,7 @@ function Preview({ projects, answers, step, spec, inside, setInside }) {
             <span>z</span>
             <span>Z</span>
           </div>
-        ) : ready ? null : (
+        ) : !unavailable ? null : (
           <div className="network" aria-hidden="true">
             {nodes.map((n, index) => (
               <div key={n} className={"node n" + index}>
@@ -221,7 +279,7 @@ function Preview({ projects, answers, step, spec, inside, setInside }) {
       ) : (
         <div className="caption">
           {ready && id ? service : "Mini PC"}
-          {ready && (
+          {!unavailable && (
             <small>
               <ArrowsHorizontal size={18} />
               Drag to rotate
@@ -241,7 +299,11 @@ export default function Page({ children }) {
   const answers = projects[index] || [];
   const [id, i] = answers;
   const many = projects.length > 1;
-  const encode = () => projects.map((a) => a.join("-")).join("+");
+  const shareURL = () =>
+    location.origin +
+    location.pathname +
+    "?build=" +
+    projects.map((a) => a.join("-")).join(",");
   const selected = (value) =>
     step === 0 ? projects.some((a) => a[0] === value) : answers[step] === value;
   function choose(value) {
@@ -281,7 +343,7 @@ export default function Page({ children }) {
   }
   function reset() {
     setSpec({});
-    history.replaceState(null, "", location.href.split("#")[0]);
+    history.replaceState(null, "", location.pathname);
     setProjects([]);
     setIndex(0);
     setInside(null);
@@ -293,24 +355,48 @@ export default function Page({ children }) {
       setPlanning(false);
       setInside(null);
       setSpec({});
-      const selected = location.hash.slice(1);
+      const url = new URL(location.href);
+      const legacy = url.hash.slice(1);
+      const selected =
+        legacy ||
+        url.searchParams.get("build") ||
+        url.searchParams.get("project") ||
+        "";
+      if (
+        !selected &&
+        !location.href.includes("#") &&
+        !url.searchParams.has("build") &&
+        !url.searchParams.has("project")
+      )
+        return;
+      function normalize(key, value) {
+        url.hash = "";
+        url.searchParams.delete("build");
+        url.searchParams.delete("project");
+        if (key) url.search += (url.search ? "&" : "?") + key + "=" + value;
+        if (url.href !== location.href)
+          history.replaceState(null, "", url.href);
+      }
       if (Object.hasOwn(paths, selected)) {
+        normalize("project", selected);
         setProjects([[selected]]);
         setIndex(0);
         go(1);
         return;
       }
       const parts = selected
-        .split("+")
+        .split(/[+,]/)
         .map((x) => x.match(/^([a-z]+)-([012])-([01])$/));
       if (
         parts.every((m) => m && Object.hasOwn(paths, m[1])) &&
         new Set(parts.map((m) => m[1])).size === parts.length
       ) {
+        normalize("build", parts.map((m) => m[0]).join(","));
         setProjects(parts.map(([, key, a, b]) => [key, +a, +b]));
         setIndex(0);
         go(3);
       } else {
+        normalize();
         setProjects([]);
         setIndex(0);
         setInside(null);
@@ -330,7 +416,7 @@ export default function Page({ children }) {
           ? finalStep(id)[1].map(([name], n) => [n, name])
           : [];
   const build = done ? result(answers) : null;
-  const shareURL = () => location.href.split("#")[0] + "#" + encode();
+
   async function copy() {
     try {
       await navigator.clipboard.writeText(shareURL());
@@ -360,7 +446,7 @@ export default function Page({ children }) {
         go(1);
         return;
       }
-      history.replaceState(null, "", "#" + encode());
+      history.replaceState(null, "", shareURL());
       setIndex(0);
     }
     go(step + 1);
@@ -543,6 +629,8 @@ export default function Page({ children }) {
                           go(2);
                           return;
                         }
+                        if (step === 1)
+                          history.replaceState(null, "", location.pathname);
                         go(step - 1);
                       }}
                     >
