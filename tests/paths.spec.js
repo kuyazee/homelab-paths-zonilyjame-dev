@@ -305,7 +305,7 @@ test("one share link restores multiple projects and the parts viewer", async ({
   await click("Game hosting");
   await click("Media server");
   await click("Continue");
-  await click("Valheim");
+  await click("A server with mods");
   await click("Continue");
   await click("Friends online");
   await click("Next project");
@@ -313,9 +313,9 @@ test("one share link restores multiple projects and the parts viewer", async ({
   await click("Continue");
   await click("On my home network");
   await click("See my build");
-  await expect(page).toHaveURL(/\?build=hosting-1-1,media-0-0$/);
+  await expect(page).toHaveURL(/\?build=hosting-modded-1,media-0-0$/);
   await page.reload();
-  await expect(page.locator("ol")).toContainText("Valheim");
+  await expect(page.locator("ol")).toContainText("mod");
   await click("Media server");
   await expect(page.locator("ol")).toContainText("Emby");
   await click("Plan upgrades");

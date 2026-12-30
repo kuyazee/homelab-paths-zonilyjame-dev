@@ -65,9 +65,9 @@ export const guides = {
     related: ["game", "apps"],
     title: "Can I host a game server on a mini PC?",
     answer:
-      "Yes. CubeCoders AMP is a paid game server panel for Windows and Linux. Start with one Minecraft, Valheim or Terraria world on your home network.",
+      "Yes. CubeCoders AMP is a paid game server panel for Windows and Linux. Check that your game offers a dedicated server and appears in AMP’s supported games before buying a license.",
     check:
-      "Check the game’s dedicated server requirements. Leave room for world saves and backups, especially if you plan to add mods.",
+      "Start one server on your home network. Test a backup restore before adding mods or a second server. Watch CPU and memory use with players connected.",
     try: "Join from a second device, make a small change to the world and restart the server. Check that your change survived. For friends online, try a private network like Tailscale.",
     source: ["Tailscale", "https://tailscale.com/kb/1017/install"],
   },

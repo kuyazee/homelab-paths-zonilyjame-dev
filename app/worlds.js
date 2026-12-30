@@ -393,7 +393,24 @@ function makeLayer(id, kind, i, j, box, state) {
       box(keep, navy, 0, 2.12, 0, 0.07, 1.31, 0.07);
       const flag = box(keep, red, 0.39, 2.57, 0, 0.76, 0.46, 0.08);
       motions.push((t) => (flag.rotation.y = 0.3 * Math.sin(t * 7)));
-    } else tree(i === 1 ? -1.42 : 1.42, 1.31, i === 2 ? 0.8 : 1.38);
+    } else if (i === 0) tree(1.42, 1.31, 1.15);
+    else if (i === 1) {
+      const gem = prop(-1.15, 1.25);
+      box(gem, navy, 0, 0.15, 0, 0.72, 0.3, 0.68, 0.07);
+      const crystal = light(box(gem, mint, 0, 0.81, 0, 0.51, 0.51, 0.51, 0.03));
+      crystal.rotation.z = Math.PI / 4;
+      motions.push((t) => {
+        crystal.rotation.y = t * 2;
+        crystal.position.y = 0.85 + 0.11 * Math.sin(t * 4);
+      });
+    } else {
+      for (const side of [-1, 1]) {
+        const outpost = prop(side * 1.15, 1.36, side < 0 ? 0 : 0.16);
+        box(outpost, white, 0, 0.41, 0, 0.61, 0.82, 0.64);
+        box(outpost, red, 0, 0.89, 0, 0.72, 0.21, 0.72);
+        box(outpost, navy, 0, 0.45, 0.33, 0.15, 0.34, 0.04);
+      }
+    }
   } else {
     for (let k = -1; k <= 1; k++) {
       if (!base && i !== k + 1) continue;

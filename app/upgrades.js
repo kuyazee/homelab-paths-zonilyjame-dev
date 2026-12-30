@@ -15,6 +15,7 @@ const networkUses = [
   [1, "Browsing and streaming"],
   [2.5, "Backing up large folders"],
   [10, "Editing huge files on the server"],
+  ["remote", "Playing or streaming away from home"],
 ];
 const valid = (n, max) => Number.isInteger(n) && n > 0 && n <= max;
 const driveTypes = [
@@ -77,7 +78,7 @@ function Capacity({ label, options, value, change, max, children }) {
     </fieldset>
   );
 }
-export function Upgrades({ answers, spec, setSpec, close, title, onInspect }) {
+export function Upgrades({ projects, spec, setSpec, close, title, onInspect }) {
   const [network, setNetwork] = useState(false);
   const [stage, setStage] = useState(0);
   const h = useRef();
@@ -101,7 +102,7 @@ export function Upgrades({ answers, spec, setSpec, close, title, onInspect }) {
     stage === 0
       ? hasRam && valid(storage, 1000000)
       : issue && (issue !== "network" || (network && speed));
-  const plan = stage === 2 ? recommend(answers, spec) : null;
+  const plan = stage === 2 ? recommend(projects, spec) : null;
   return (
     <section className="upgrade" key={stage}>
       <div className="progress mono">
@@ -116,12 +117,28 @@ export function Upgrades({ answers, spec, setSpec, close, title, onInspect }) {
               ? "What’s holding you back?"
               : "What’s in your mini PC?"}
       </h1>
-      <p>
-        {title}
-        {stage > 0 ? " · " + ram + " GB RAM · " + storage + " GB storage" : ""}
-      </p>
+      {stage > 0 && (
+        <p>
+          {title} · {ram} GB RAM · {storage} GB storage
+        </p>
+      )}
       {stage === 0 && (
         <>
+          <div className="specIntro">
+            <p>{title}</p>
+            <details className="findSpecs">
+              <summary>Find my specs</summary>
+              <p>
+                On Windows, open Task Manager and choose Performance. Check
+                Memory and Disk. On Linux, run <code>free -h</code> for memory
+                and <code>lsblk</code> for drive sizes.
+              </p>
+              <p>
+                Use total capacity, not free space. The stick layout and drive
+                type are examples until you confirm them.
+              </p>
+            </details>
+          </div>
           <Capacity
             label="RAM"
             options={[8, 16, 32, 64]}
@@ -205,20 +222,22 @@ export function Upgrades({ answers, spec, setSpec, close, title, onInspect }) {
                   </button>
                 ))}
               </div>
-              <fieldset>
-                <legend>Ethernet port speed (optional)</legend>
-                <div className="picks">
-                  {[1, 2.5, 10, 0].map((n) => (
-                    <button
-                      key={n}
-                      aria-pressed={link === n}
-                      onClick={() => update("link")(n)}
-                    >
-                      {n ? n + " GbE" : "Unsure"}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
+              {speed !== "remote" && (
+                <fieldset>
+                  <legend>Ethernet port speed (optional)</legend>
+                  <div className="picks">
+                    {[1, 2.5, 10, 0].map((n) => (
+                      <button
+                        key={n}
+                        aria-pressed={link === n}
+                        onClick={() => update("link")(n)}
+                      >
+                        {n ? n + " GbE" : "Unsure"}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
             </>
           )}
         </>
@@ -268,7 +287,10 @@ export function Upgrades({ answers, spec, setSpec, close, title, onInspect }) {
           <button
             className="primary"
             disabled={!ready}
-            onClick={() => setStage(stage + 1)}
+            onClick={() => {
+              if (stage === 0 && issue === "network") setNetwork(true);
+              setStage(stage + 1);
+            }}
           >
             {stage ? "See upgrade plan" : "Continue"}
             <ArrowRight />

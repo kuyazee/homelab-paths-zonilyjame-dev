@@ -47,7 +47,7 @@ export const paths = {
     question: "What’s in your library?",
     base: emby,
     first:
-      "My pick is Emby. For an open-source alternative, try Jellyfin. Give your server access to one media folder.",
+      "Install Emby, my pick, or Jellyfin for an open-source option. Give it access to one media folder.",
     options: [
       [
         "Movies and TV",
@@ -120,7 +120,8 @@ export const paths = {
     name: "Retro gaming",
     question: "How do you like to play?",
     base: game,
-    first: "Write Batocera to a spare USB drive and boot the mini PC from it.",
+    first:
+      "Writing Batocera erases the selected drive. Check the USB drive’s name and size, write the image and boot from USB.",
     options: [
       [
         "Solo on the couch",
@@ -141,11 +142,28 @@ export const paths = {
   },
   hosting: {
     name: "Game hosting",
-    question: "Which game will you host?",
+    question: "What will you run?",
     base: amp,
     first:
-      "Install CubeCoders AMP on your mini PC. You’ll need a paid license to run game servers.",
+      "Before buying AMP, check that your game offers a dedicated server and that AMP supports it on your system.",
     options: [
+      [
+        "One game server",
+        "Game Night",
+        "Install AMP and create one server. Match the game version your group uses and test a save after a restart.",
+      ],
+      [
+        "A server with mods",
+        "Mod Workshop",
+        "Start a plain server in AMP. Back it up, add one mod at a time and check that players can still join.",
+      ],
+      [
+        "Several servers at once",
+        "Server Arcade",
+        "Start one server in AMP. Back it up, then add each new server with its own ports and save folder.",
+      ],
+    ],
+    legacy: [
       [
         "Minecraft",
         "Block Party",
@@ -168,7 +186,7 @@ export const paths = {
     question: "What will you host first?",
     base: cool,
     first:
-      "Start with a fresh Linux installation and follow the installer requirements.",
+      "Check the installer requirements before setting up the dashboard on a supported system.",
     options: [
       [
         "Apps from a dashboard",
@@ -185,7 +203,7 @@ export const paths = {
         "Uptime alerts",
         "Night Watch",
         "Deploy Uptime Kuma with Coolify and add your first monitor.",
-        alarm,
+        ["Uptime Kuma", "https://github.com/louislam/uptime-kuma"],
       ],
     ],
   },
@@ -212,7 +230,7 @@ export function finalStep(id) {
       [
         [
           "A spare USB drive",
-          "Check the target drive before writing. The image replaces its contents.",
+          "Copy anything important off the spare USB drive first.",
         ],
         [
           "Only the internal drive",
@@ -296,22 +314,30 @@ export function finalStep(id) {
     ],
   ];
 }
-export function result([id, i, j]) {
+export function option([id, i, , legacy]) {
+  return (legacy ? paths[id].legacy : paths[id].options)[i];
+}
+
+export function result(answers, shared = false) {
+  const [id, i, j] = answers;
   const path = paths[id],
-    [, title, task, extra] = path.options[i],
+    [, title, task, extra] = option(answers),
     [, tip, guide] = finalStep(id)[1][j];
   const base =
     id === "home" && guide ? guide : extra === ship ? ship : path.base;
   const first =
     base[0] === "Home Assistant VM"
-      ? "On a Linux host, create a Home Assistant OS virtual machine with bridged networking."
-      : path.first;
-  const steps =
-    id === "game"
-      ? [tip, first, task]
-      : ["home", "files", "dev"].includes(id)
-        ? [first, tip, task]
-        : [first, task, tip];
+      ? "Create a Home Assistant OS virtual machine on your Linux host. Use bridged networking so it gets its own local address."
+      : id === "apps" && shared
+        ? "Keep your existing system. Check the installer requirements and use a separate virtual machine if it needs a clean host."
+        : id === "hosting" && answers[3]
+          ? "Check AMP support for your game, then install AMP with a paid license."
+          : path.first;
+  const steps = ["game", "files"].includes(id)
+    ? [tip, first, task]
+    : ["home", "dev"].includes(id)
+      ? [first, tip, task]
+      : [first, task, tip];
   return {
     title,
     steps,
@@ -319,4 +345,32 @@ export function result([id, i, j]) {
       ...new Set([base, id === "media" && jelly, extra, guide].filter(Boolean)),
     ],
   };
+}
+
+// Numeric hosting links predate the workload question. Preserve their game.
+const workloads = ["single", "modded", "multi"];
+export function encodeBuild(projects) {
+  return projects
+    .map(([id, i, j, legacy]) =>
+      [id, id === "hosting" && !legacy ? workloads[i] : i, j].join("-"),
+    )
+    .join(",");
+}
+export function decodeBuild(value) {
+  const projects = [],
+    seen = new Set();
+  for (const part of value.split(/[+,]/)) {
+    const match = part.match(/^([a-z]+)-([a-z]+|[0-2])-([01])$/);
+    if (!match) return [];
+    const [, id, key, end] = match;
+    if (!Object.hasOwn(paths, id) || seen.has(id)) return [];
+    seen.add(id);
+    const old = id === "hosting" && /^\d$/.test(key);
+    const i = id === "hosting" && !old ? workloads.indexOf(key) : Number(key);
+    if (!paths[id].options[i]) return [];
+    projects.push(old ? [id, i, +end, true] : [id, i, +end]);
+  }
+  return projects.map((a) =>
+    projects.length > 1 && a[0] === "home" ? ["home", a[1], 1] : a,
+  );
 }

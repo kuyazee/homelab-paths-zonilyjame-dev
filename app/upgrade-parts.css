@@ -41,3 +41,40 @@
     margin-bottom: 6px;
   }
 }
+.findSpecs summary {
+  cursor: pointer;
+  color: #2647cb;
+  font-size: 14px;
+  font-weight: 550;
+  padding: 7px 0;
+}
+.upgrade .findSpecs p {
+  font-size: 15px;
+  line-height: 1.45;
+  margin: 6px 0;
+}
+.specIntro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+.specIntro > p {
+  margin: 0;
+}
+.findSpecs[open] {
+  width: 100%;
+}
+@media (max-width: 480px) {
+  .specIntro {
+    gap: 0 6px;
+  }
+  .findSpecs summary {
+    font-size: 13px;
+    padding: 4px 0;
+  }
+  main .upgrade:has(.part-options) fieldset {
+    margin-top: 9px;
+  }
+}

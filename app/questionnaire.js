@@ -19,7 +19,14 @@ import poster from "../public/mini.webp";
 import { Upgrades } from "./upgrades";
 import { saveCard } from "./card";
 import { Sprite } from "./sprites";
-import { paths, finalStep, result } from "./paths";
+import {
+  paths,
+  finalStep,
+  result,
+  option,
+  decodeBuild,
+  encodeBuild,
+} from "./paths";
 
 function Preview({ projects, answers, step, spec, inside, setInside }) {
   const [id, i, j] = answers;
@@ -92,7 +99,9 @@ function Preview({ projects, answers, step, spec, inside, setInside }) {
     media: ["TV", "Music player", "Audio library"],
     files: ["Documents", "Photo folder", "Project folder"],
     dev: ["Code editor", "Ollama", "Dropkiln"],
-    hosting: ["Minecraft", "Valheim", "Terraria"],
+    hosting: answers[3]
+      ? ["Minecraft", "Valheim", "Terraria"]
+      : ["One server", "Mods", "Servers"],
     game: ["Controller", "Gamepads", "Arcade stick"],
     apps: ["Dashboard", "Git repo", "Uptime Kuma"],
   };
@@ -324,13 +333,16 @@ export default function Page({ children }) {
   const answers = projects[index] || [];
   const [id, i] = answers;
   const many = projects.length > 1;
+  const sharedHome = many && id === "home";
+  const [editing, setEditing] = useState(false);
+  const lastQuestion = step === 2 || (step === 1 && sharedHome);
+  const hasRetro = many && projects.some(([key]) => key === "game");
   const shareURL = () =>
-    location.origin +
-    location.pathname +
-    "?build=" +
-    projects.map((a) => a.join("-")).join(",");
+    location.origin + location.pathname + "?build=" + encodeBuild(projects);
   const selected = (value) =>
-    step === 0 ? projects.some((a) => a[0] === value) : answers[step] === value;
+    step === 0
+      ? projects.some((a) => a[0] === value)
+      : !(step === 1 && answers[3]) && answers[step] === value;
   function choose(value) {
     setInside(null);
     if (step === 0) {
@@ -339,18 +351,23 @@ export default function Page({ children }) {
         : [...projects, [value]];
       setProjects(
         next.map((a) =>
-          next.length > 1 && a[0] === "home" && a[2] === 0 ? a.slice(0, 2) : a,
-        ),
-      );
-      setIndex(Math.max(0, next.length - 1));
-    } else
-      setProjects(
-        projects.map((a, k) =>
-          k === index && a[step] !== value
-            ? [...a.slice(0, step), value, ...a.slice(step + 1)]
+          next.length > 1 && a[0] === "home" && a[1] != null
+            ? ["home", a[1], 1]
             : a,
         ),
       );
+      setIndex(Math.max(0, next.length - 1));
+    } else {
+      setProjects(
+        projects.map((a, k) => {
+          if (k !== index) return a;
+          if (sharedHome) return ["home", value, 1];
+          const next = a.slice(0, 3);
+          next[step] = value;
+          return next;
+        }),
+      );
+    }
   }
   const path = paths[id],
     done = step === 3;
@@ -367,6 +384,7 @@ export default function Page({ children }) {
     });
   }
   function reset() {
+    setEditing(false);
     setSpec({});
     history.replaceState(null, "", location.pathname);
     setProjects([]);
@@ -377,6 +395,7 @@ export default function Page({ children }) {
   useEffect(() => {
     setNative(Boolean(navigator.share));
     function open() {
+      setEditing(false);
       setPlanning(false);
       setInside(null);
       setSpec({});
@@ -409,15 +428,10 @@ export default function Page({ children }) {
         go(1);
         return;
       }
-      const parts = selected
-        .split(/[+,]/)
-        .map((x) => x.match(/^([a-z]+)-([012])-([01])$/));
-      if (
-        parts.every((m) => m && Object.hasOwn(paths, m[1])) &&
-        new Set(parts.map((m) => m[1])).size === parts.length
-      ) {
-        normalize("build", parts.map((m) => m[0]).join(","));
-        setProjects(parts.map(([, key, a, b]) => [key, +a, +b]));
+      const restored = decodeBuild(selected);
+      if (restored.length) {
+        normalize("build", encodeBuild(restored));
+        setProjects(restored);
         setIndex(0);
         go(3);
       } else {
@@ -440,7 +454,7 @@ export default function Page({ children }) {
         : step === 2
           ? finalStep(id)[1].map(([name], n) => [n, name])
           : [];
-  const build = done ? result(answers) : null;
+  const build = done ? result(answers, many) : null;
 
   async function copy() {
     try {
@@ -465,14 +479,17 @@ export default function Page({ children }) {
   function next() {
     setInside(null);
     if (step === 0) setIndex(0);
-    if (step === 2) {
-      if (index + 1 < projects.length) {
+    if (lastQuestion) {
+      if (!editing && index + 1 < projects.length) {
         setIndex(index + 1);
         go(1);
         return;
       }
       history.replaceState(null, "", shareURL());
-      setIndex(0);
+      if (!editing) setIndex(0);
+      setEditing(false);
+      go(3);
+      return;
     }
     go(step + 1);
   }
@@ -483,8 +500,10 @@ export default function Page({ children }) {
         {planning && build ? (
           <Upgrades
             onInspect={setInside}
-            title={build.title}
-            answers={answers}
+            title={
+              many ? projects.length + " projects on one mini PC" : build.title
+            }
+            projects={projects}
             spec={spec}
             setSpec={setSpec}
             close={() => {
@@ -520,7 +539,6 @@ export default function Page({ children }) {
                     aria-pressed={k === index}
                     onClick={() => {
                       setIndex(k);
-                      setSpec({});
                       setCopied("");
                       setInside(null);
                     }}
@@ -548,10 +566,33 @@ export default function Page({ children }) {
             {done ? (
               <>
                 <p>
-                  {path.name} · {path.options[i][0]}
+                  {path.name} · {option(answers)[0]} ·{" "}
+                  {id === "home"
+                    ? answers[2]
+                      ? "Virtual machine"
+                      : "Dedicated PC"
+                    : finalStep(id)[1][answers[2]][0]}{" "}
+                  <button
+                    className="editAnswers"
+                    onClick={() => {
+                      history.replaceState(null, "", location.pathname);
+                      setInside(null);
+                      setEditing(true);
+                      go(1);
+                    }}
+                  >
+                    Edit answers
+                  </button>
                 </p>
-                {many && id === "game" && (
-                  <p>Booting Batocera pauses the other services on this PC.</p>
+                {many && (
+                  <p className="sharedNote">
+                    {hasRetro
+                      ? "Booting Batocera pauses the services on this PC. "
+                      : ""}
+                    {projects.length > Number(hasRetro) + 1
+                      ? "Set up one host system, then add and test each service in turn."
+                      : ""}
+                  </p>
                 )}
                 <ol>
                   {build.steps.map((text) => (
@@ -588,7 +629,7 @@ export default function Page({ children }) {
                     <button
                       className="back"
                       onClick={() =>
-                        saveCard(build, path.name, path.options[i][0])
+                        saveCard(build, path.name, option(answers)[0])
                       }
                     >
                       <DownloadSimple size={20} />
@@ -619,25 +660,26 @@ export default function Page({ children }) {
               <>
                 <p>
                   {step === 0
-                    ? "Choose your projects. Each gets its own setup guide."
+                    ? hasRetro
+                      ? "Starting retro games will pause your other services."
+                      : "Choose your projects. Each gets its own setup guide."
                     : step === 1
-                      ? path.name
-                      : path.options[i][0]}
+                      ? sharedHome
+                        ? "We’ll use a virtual machine so your other services can stay online."
+                        : id === "hosting"
+                          ? "Game hosting · Pick the setup closest to yours."
+                          : path.name
+                      : option(answers)[0]}
                 </p>
                 <div className={step ? "choices list" : "choices"}>
                   {choices.map(([value, name]) => (
                     <button
                       key={value}
                       aria-pressed={selected(value)}
-                      disabled={
-                        many && step === 2 && id === "home" && value === 0
-                      }
                       onClick={() => choose(value)}
                     >
                       {!step && <Sprite id={value} />}
-                      {many && step === 2 && id === "home" && value === 0
-                        ? "Unavailable with other projects"
-                        : name}
+                      {name}
                       <span className="radio">
                         {selected(value) && <Check weight="bold" />}
                       </span>
@@ -649,9 +691,14 @@ export default function Page({ children }) {
                     <button
                       className="back"
                       onClick={() => {
+                        if (step === 1 && editing) {
+                          setEditing(false);
+                          go(0);
+                          return;
+                        }
                         if (step === 1 && index > 0) {
                           setIndex(index - 1);
-                          go(2);
+                          go(projects[index - 1][0] === "home" ? 1 : 2);
                           return;
                         }
                         if (step === 1)
@@ -664,11 +711,13 @@ export default function Page({ children }) {
                   )}
                   <button
                     className="primary"
-                    disabled={answers[step] == null}
+                    disabled={
+                      answers[step] == null || (step === 1 && !!answers[3])
+                    }
                     onClick={next}
                   >
-                    {step === 2
-                      ? index + 1 < projects.length
+                    {lastQuestion
+                      ? !editing && index + 1 < projects.length
                         ? "Next project"
                         : "See my build"
                       : "Continue"}
