@@ -1,4 +1,4 @@
-import { makeWorld } from "./worlds";
+import { makeStage } from "./worlds";
 import { components } from "./components3d";
 import { makePersian } from "./persian";
 import * as T from "three";
@@ -154,7 +154,8 @@ export function mount(canvas) {
     pulse = 0;
   let layout,
     mode = null,
-    world,
+    occupied = false,
+    lastUpdate = -5000,
     spec = { sticks: 1, drive: "nvme" },
     swapAt = -1000;
   let open = 0,
@@ -174,6 +175,8 @@ export function mount(canvas) {
       m.dispose();
     }
   }
+  const stageModel = makeStage(block, disposeObject);
+  root.add(stageModel.group);
   function draw(t) {
     frame = 0;
     const diff = target - root.rotation.y;
@@ -187,7 +190,7 @@ export function mount(canvas) {
     const time = reduced.matches ? 1 : clamp((t - changed) / 1450, 0, 1);
     open = lerp(startOpen, Number(!!mode), time);
     const clear = smoothstep(open, 0, 0.19);
-    stage = lerp(startStage, Number(!!world), smoothstep(elapsed, 0, 510));
+    stage = lerp(startStage, Number(occupied), smoothstep(elapsed, 0, 510));
     cat.position.set(
       -0.24 - 2.32 * stage,
       0.34 + Math.sin(stage * Math.PI) * 0.92 - 0.79 * stage,
@@ -197,11 +200,9 @@ export function mount(canvas) {
     cat.visible = pot.visible = clear < 1;
     pot.scale.setScalar(1 - clear);
     potShadow.material.opacity = 0.46 * (1 - clear);
-    if (world) {
-      world.group.visible = clear < 1;
-      world.group.scale.setScalar(1 - clear);
-      world.animate(Math.min(4, (elapsed - 255) / 1000));
-    }
+    stageModel.group.visible = clear < 1;
+    stageModel.group.scale.setScalar(1 - clear);
+    stageModel.animate(t / 1000, reduced.matches);
     const swap = reduced.matches ? 1 : clamp((t - swapAt) / 460, 0, 1);
     const aim = reduced.matches ? 1 : smoothstep(t - focused, 0, 420);
     if (layout) {
@@ -236,7 +237,7 @@ export function mount(canvas) {
       time < 1 ||
       aim < 1 ||
       swap < 1 ||
-      (world && !mode && elapsed < 4255)
+      (!reduced.matches && t - lastUpdate < (mode ? 500 : 4255))
     )
       request();
   }
@@ -308,18 +309,16 @@ export function mount(canvas) {
       }
       request();
     },
-    build(id, i, j) {
-      if (world) {
-        root.remove(world.group);
-        world.group.traverse(disposeObject);
+    build(projects, focus) {
+      const now = performance.now();
+      stageModel.update(projects, focus, now / 1000);
+      if (occupied !== !!projects.length) {
+        occupied = !!projects.length;
+        if (occupied) react(...projects[0]);
+        startStage = stage;
+        pulse = now;
       }
-      world = id ? makeWorld(id, i, j, block) : null;
-      if (world) {
-        root.add(world.group);
-        react(id, i, j);
-      }
-      startStage = stage;
-      pulse = id || stage ? performance.now() : 0;
+      if (occupied || stage) lastUpdate = now;
       request();
     },
     dispose() {

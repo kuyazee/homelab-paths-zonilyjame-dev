@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import * as THREE from "three";
 import { makePC } from "../app/hardware.js";
-import { makeWorld } from "../app/worlds.js";
+import { makeWorld, makeStage } from "../app/worlds.js";
 
 function block(parent, color, x, y, z, w, h, d) {
   const mesh = new THREE.Mesh(
@@ -47,7 +47,13 @@ test("every project unfolds into a distinct scene and settles", () => {
     world.animate(4);
     const bounds = new THREE.Box3().setFromObject(world.group);
     expect(bounds.max.y).toBeLessThan(3.6);
-    signatures.add(JSON.stringify(world.group.children.map((c) => c.position)));
+    signatures.add(
+      JSON.stringify(
+        world.group.children.flatMap((layer) =>
+          layer.children.map((c) => c.position),
+        ),
+      ),
+    );
   }
   expect(signatures.size).toBe(7);
 });
@@ -85,4 +91,107 @@ test("the rendered model changes for every memory layout and drive", async ({
     expect(images.has(frame), name).toBe(false);
     images.add(frame);
   }
+});
+
+test("answers preserve earlier meshes and never replay their entrances", () => {
+  for (const id of [
+    "media",
+    "home",
+    "hosting",
+    "apps",
+    "files",
+    "game",
+    "dev",
+  ]) {
+    const world = makeWorld(id, undefined, undefined, block);
+    world.animate(5);
+    const base = world.group.children[0],
+      prop = base.children[0],
+      mesh = prop.children[0];
+    let time = 5;
+    for (const i of [0, 1, 2]) {
+      world.update(i, undefined, time);
+      world.animate(time + 0.1);
+      expect(world.group.children[0]).toBe(base);
+      expect(prop.children[0]).toBe(mesh);
+      expect(prop.scale.y).toBe(1);
+      expect(prop.visible).toBe(true);
+      time += 2;
+      world.animate(time);
+      const detail = world.group.getObjectByName("choice" + i);
+      for (const j of [0, 1]) {
+        world.update(i, j, time);
+        world.animate(time + 0.08);
+        expect(world.group.getObjectByName("choice" + i)).toBe(detail);
+        expect(detail.children[0].scale.y).toBe(1);
+        expect(world.group.getObjectByName("finish" + j)).toBeDefined();
+        time += 2;
+        world.animate(time);
+      }
+    }
+  }
+});
+test("multi-project reflow keeps selected worlds through interrupted moves", () => {
+  const stage = makeStage(block, () => {});
+  stage.update([["media", 1]], null, 0);
+  stage.animate(5);
+  const media = stage.group.children[0],
+    audio = media.getObjectByName("audio");
+  stage.update([["media", 1], ["home"]], null, 5);
+  stage.animate(5.15);
+  expect(media.scale.x).toBeGreaterThan(0.49);
+  const home = stage.group.children[1];
+  stage.update(
+    [
+      ["media", 2],
+      ["home", 1],
+    ],
+    "home",
+    5.15,
+  );
+  stage.animate(6);
+  expect(media.getObjectByName("audio")).toBe(audio);
+  expect(home.scale.x).toBeGreaterThan(media.scale.x);
+  stage.update([["media", 2]], null, 6);
+  stage.animate(7);
+  expect(stage.group.children).toHaveLength(1);
+  expect(stage.group.children[0]).toBe(media);
+  expect(media.scale.x).toBe(1);
+});
+
+test("editing the media source keeps the chosen playback device", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const click = (name) =>
+    page.getByRole("button", { name, exact: true }).click();
+  for (const name of [
+    "Media server",
+    "Continue",
+    "Movies and TV",
+    "Continue",
+    "On my home network",
+    "Back",
+    "Music albums",
+    "Continue",
+  ])
+    await click(name);
+  await expect(
+    page.getByRole("button", { name: "On my home network", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await click("See my build");
+  await expect(page).toHaveURL(/#media-1-0$/);
+});
+
+test("a cinema becomes a listening room without removing the router", () => {
+  const media = makeWorld("media", 0, 0, block);
+  media.animate(5);
+  const router = media.group.getObjectByName("finish0");
+  expect(router).toBeDefined();
+  media.update(1, 0, 5);
+  media.animate(6);
+  expect(media.group.getObjectByName("finish0")).toBe(router);
+  expect(media.group.getObjectByName("choice0")).toBeUndefined();
+  expect(media.group.getObjectByName("audio")).toBeDefined();
 });

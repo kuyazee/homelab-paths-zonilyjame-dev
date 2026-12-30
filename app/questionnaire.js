@@ -41,8 +41,8 @@ function Preview({ projects, answers, step, spec, inside, setInside }) {
     };
   }, []);
   useEffect(() => {
-    if (ready) scene.current?.build(id, i, j);
-  }, [ready, id, i, j]);
+    if (ready) scene.current?.build(projects, step === 0 ? null : id);
+  }, [ready, projects, step, id]);
   useEffect(() => {
     const el = panel.current;
     el.closest("main").querySelector("section").inert = zoom;
@@ -259,7 +259,9 @@ export default function Page({ children }) {
     } else
       setProjects(
         projects.map((a, k) =>
-          k === index ? [...a.slice(0, step), value] : a,
+          k === index && a[step] !== value
+            ? [...a.slice(0, step), value, ...a.slice(step + 1)]
+            : a,
         ),
       );
   }
