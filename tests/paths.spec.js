@@ -128,7 +128,9 @@ test("invalid result links recover to a usable questionnaire", async ({
   await expect(choices(page).first()).toBeVisible();
 });
 
-test("all 42 shared builds load without WebGL", async ({ page }) => {
+test("all 46 current and 6 legacy builds load without WebGL", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addInitScript(() => {
@@ -148,7 +150,10 @@ test("all 42 shared builds load without WebGL", async ({ page }) => {
     "apps",
     "hosting",
   ]) {
-    for (let i = 0; i < 3; i++)
+    const keys = [0, 1, 2];
+    if (path === "hosting") keys.push("single", "modded", "multi", "check");
+    if (path === "files") keys.push(3);
+    for (const i of keys)
       for (let j = 0; j < 2; j++) {
         const hash = "#" + path + "-" + i + "-" + j;
         await page.goto("/?visit=" + path + i + j + hash);

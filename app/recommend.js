@@ -12,11 +12,18 @@ function workload([id, i, j, legacy]) {
       i === 0 ? 512 : 256,
       "Try direct playback first. If only transcoding stutters, check codec support before adding RAM.",
     ],
-    files: [
-      8,
-      512,
-      "Test restoring a separate backup. Sync can copy deletions.",
-    ],
+    files:
+      i === 3
+        ? [
+            4,
+            64,
+            "Check the size of your phone’s photo library against free space on the PC. Keep a separate copy.",
+          ]
+        : [
+            8,
+            512,
+            "Test restoring a separate backup. Sync can copy deletions.",
+          ],
     dev: [
       local ? 32 : 16,
       local ? 512 : 256,
@@ -52,15 +59,30 @@ export function recommend(
   { ram, storage, issue, speed, link, sticks, drive },
 ) {
   const projects = Array.isArray(selection[0]) ? selection : [selection];
-  const loads = projects.map(workload);
-  const memory = Math.max(...loads.map((a) => a[0]));
-  const disk = Math.max(...loads.map((a) => a[1]));
-  const concurrent = projects.filter(([key]) => key !== "game").length > 1;
-  const tip = concurrent
-    ? "These targets cover the largest individual loads. Start services one at a time, then check memory and free space with them running together."
-    : projects.length > 1
-      ? "Test the server and retro games separately. Booting Batocera pauses your other services."
-      : loads[0][2];
+  const active = projects.filter(([id, i]) => id !== "hosting" || i !== 3);
+  if (!active.length && issue === "plan")
+    return [
+      "Check the game first",
+      "Try the game’s built-in multiplayer before buying hardware.",
+      "If you need a dedicated server, check the publisher’s RAM and storage requirements.",
+      "Come back once you know how many servers you’ll run.",
+    ];
+  const loads = active.map(workload);
+  const memory = Math.max(0, ...loads.map((a) => a[0]));
+  const disk = Math.max(0, ...loads.map((a) => a[1]));
+  const usb = projects.some(([key, , end]) => key === "game" && end === 0);
+  const services = active.filter(([id]) => !usb || id !== "game");
+  const concurrent = services.length > 1;
+  const primary = services[0] ?? active[0];
+  const tip =
+    (usb && projects.length > 1
+      ? "Booting Batocera pauses your other services. "
+      : "") +
+    (concurrent
+      ? "These targets cover the largest individual loads. Start services one at a time, then check memory and free space with them running together."
+      : primary
+        ? workload(primary)[2]
+        : "Check the game’s requirements before buying hardware.");
   const gig =
     "A gigabit (1 GbE) connection is a good starting point. Add a switch if you need more wired ports.";
   const das =
@@ -125,8 +147,9 @@ export function recommend(
       "Reduce concurrent workloads or move one service to another host.",
       tip,
     ];
+  // Treat 500/512 GB and 1000/1024 GB drives as the same capacity class.
   const moreRam = ram < memory,
-    moreDisk = storage < disk;
+    moreDisk = storage < disk * 0.95;
   const target = moreRam ? memory : [8, 16, 32, 64].find((n) => n > ram);
   const ramTip =
     "Consider " +
@@ -134,11 +157,13 @@ export function recommend(
     " GB if your " +
     ram +
     " GB fills up under load. " +
-    (sticks === 2
-      ? "If both slots are occupied, plan to replace the pair."
-      : "Check for a free slot and a compatible matching module first.");
+    (sticks === 1 && ram * 2 === target
+      ? "If a slot is free, add a matching " + ram + " GB module."
+      : "Check that your PC supports two " +
+        target / 2 +
+        " GB modules before replacing your memory.");
   const size = [128, 256, 512, 1024, 2048, 4096].find(
-    (n) => n > storage && n >= disk,
+    (n) => n >= storage * 1.25 && n >= disk,
   );
   const diskTip = size
     ? "Consider " +
@@ -171,7 +196,11 @@ export function recommend(
       moreDisk ? tip : gig,
     ];
   return [
-    concurrent ? "Test the services together" : "Start as you are",
+    usb && services.length
+      ? "Test games separately"
+      : concurrent
+        ? "Test the services together"
+        : "Start as you are",
     "Your " +
       ram +
       " GB RAM and " +

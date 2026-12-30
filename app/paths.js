@@ -20,6 +20,7 @@ const local = ["Ollama", "https://docs.ollama.com/linux"];
 export const paths = {
   home: {
     name: "Smart home",
+    hint: "Heat alerts & lights",
     question: "What should run itself?",
     base: ha,
     first:
@@ -36,14 +37,15 @@ export const paths = {
         "Pair a motion sensor and send a test notification to your phone.",
       ],
       [
-        "Room temperature",
+        "Temperature alerts",
         "Climate Club",
-        "Connect one temperature sensor and chart a full day in one room.",
+        "Pair a compatible temperature sensor. Set a phone alert when it gets too hot. Try a low threshold, warm the sensor past it, then set the real limit.",
       ],
     ],
   },
   media: {
     name: "Media server",
+    hint: "Movies & music",
     question: "What’s in your library?",
     base: emby,
     first:
@@ -68,7 +70,8 @@ export const paths = {
   },
   files: {
     name: "File storage",
-    question: "What needs to stay in sync?",
+    hint: "Photos & files",
+    question: "What do you want to keep safe?",
     base: sync,
     first:
       "Install Syncthing on your mini PC and a second computer. Pair their device IDs.",
@@ -79,7 +82,7 @@ export const paths = {
         "Share one test folder and edit a document on the second computer.",
       ],
       [
-        "Photos",
+        "Photos on computers",
         "Memory Bank",
         "Sync a small photo folder and check the originals on both devices.",
       ],
@@ -88,10 +91,12 @@ export const paths = {
         "Studio Vault",
         "Sync a finished project before adding your work in progress.",
       ],
+      ["Photos from my phone", "Family Album"],
     ],
   },
   dev: {
     name: "AI dev box",
+    hint: "Coding help",
     question: "What should your agent do?",
     base: code,
     first:
@@ -118,6 +123,7 @@ export const paths = {
   },
   game: {
     name: "Retro gaming",
+    hint: "Classic games",
     question: "How do you like to play?",
     base: game,
     first:
@@ -129,7 +135,7 @@ export const paths = {
         "Pair a controller and try an included game on your TV.",
       ],
       [
-        "Local multiplayer",
+        "Together on one TV",
         "Couch Arcade",
         "Map two controllers and test a two-player game you own.",
       ],
@@ -142,10 +148,11 @@ export const paths = {
   },
   hosting: {
     name: "Game hosting",
-    question: "What will you run?",
+    hint: "Play with friends",
+    question: "What does your group need?",
     base: amp,
     first:
-      "Before buying AMP, check that your game offers a dedicated server and that AMP supports it on your system.",
+      "Look for “dedicated server” in your game’s help pages. Check Supported Games on the AMP page before buying this server manager.",
     options: [
       [
         "One game server",
@@ -162,6 +169,7 @@ export const paths = {
         "Server Arcade",
         "Start one server in AMP. Back it up, then add each new server with its own ports and save folder.",
       ],
+      ["I’m not sure yet", "Game Check"],
     ],
     legacy: [
       [
@@ -183,6 +191,7 @@ export const paths = {
   },
   apps: {
     name: "Self-hosted apps",
+    hint: "Run your own tools",
     question: "What will you host first?",
     base: cool,
     first:
@@ -214,7 +223,7 @@ export function finalStep(id) {
       "Who’s joining you?",
       [
         [
-          "On my home network",
+          "At home together",
           "Join from a second device using the mini PC’s local address. Save the world and test a restart.",
         ],
         [
@@ -233,8 +242,8 @@ export function finalStep(id) {
           "Copy anything important off the spare USB drive first.",
         ],
         [
-          "Only the internal drive",
-          "Get a spare USB drive first so you can keep the current system intact.",
+          "No spare USB drive",
+          "In RetroArch, choose Load Core → Download a Core. Pick one for your console, then use Load Content to open a game file you own.",
         ],
       ],
     ];
@@ -249,10 +258,7 @@ export function finalStep(id) {
         [
           "No, it runs other apps",
           "Boot the VM and open homeassistant.local:8123 from your network.",
-          [
-            "Home Assistant VM",
-            "https://www.home-assistant.io/installation/linux/",
-          ],
+          ["Linux VM", "https://www.home-assistant.io/installation/linux/"],
         ],
       ],
     ];
@@ -323,11 +329,45 @@ export function result(answers, shared = false) {
   const path = paths[id],
     [, title, task, extra] = option(answers),
     [, tip, guide] = finalStep(id)[1][j];
+  if (id === "files" && i === 3)
+    return {
+      title,
+      steps: [
+        "Install LocalSend on your phone and mini PC. Connect both to the same home network and open the app on both.",
+        "On your phone, tap Send, pick one photo and choose the mini PC. Accept it on the PC and open the photo there.",
+        j
+          ? "Keep the originals on your phone. Repeat for new photos by hand. Add a separate backup drive when you can."
+          : "Copy the photos to your backup drive too. Open one from the drive before disconnecting it. Repeat for new photos.",
+      ],
+      links: [["LocalSend", "https://localsend.org/"]],
+    };
+  if (id === "hosting" && i === 3)
+    return {
+      title,
+      steps: [
+        j
+          ? "Try inviting a friend from the game’s multiplayer menu. If you always play together, that may be all you need."
+          : "Connect both devices to the same home network. Look for a local game or LAN option in the multiplayer menu.",
+        "Want friends to play after you quit? Look up “dedicated server” in the game’s help pages. Online multiplayer alone doesn’t guarantee it.",
+        "AMP is a paid tool for managing servers. Check its Supported Games list for your game and system before spending anything.",
+      ],
+      links: [amp],
+    };
+  if (id === "game" && j)
+    return {
+      title,
+      steps: [
+        "Install RetroArch like a regular app on your current system. You can leave your drives as they are.",
+        tip,
+        i === 0 ? "Pair a controller and try the game on your TV." : task,
+      ],
+      links: [["RetroArch", "https://www.retroarch.com/platforms.html"]],
+    };
   const base =
     id === "home" && guide ? guide : extra === ship ? ship : path.base;
   const first =
-    base[0] === "Home Assistant VM"
-      ? "Create a Home Assistant OS virtual machine on your Linux host. Use bridged networking so it gets its own local address."
+    id === "home" && guide
+      ? "Keep your current system. Follow the Windows or Linux guide to run Home Assistant in a virtual machine (VM) alongside your apps."
       : id === "apps" && shared
         ? "Keep your existing system. Check the installer requirements and use a separate virtual machine if it needs a clean host."
         : id === "hosting" && answers[3]
@@ -342,13 +382,25 @@ export function result(answers, shared = false) {
     title,
     steps,
     links: [
-      ...new Set([base, id === "media" && jelly, extra, guide].filter(Boolean)),
+      ...new Set(
+        [
+          base,
+          id === "home" &&
+            guide && [
+              "Windows VM",
+              "https://www.home-assistant.io/installation/windows/",
+            ],
+          id === "media" && jelly,
+          extra,
+          guide,
+        ].filter(Boolean),
+      ),
     ],
   };
 }
 
 // Numeric hosting links predate the workload question. Preserve their game.
-const workloads = ["single", "modded", "multi"];
+const workloads = ["single", "modded", "multi", "check"];
 export function encodeBuild(projects) {
   return projects
     .map(([id, i, j, legacy]) =>
@@ -360,14 +412,14 @@ export function decodeBuild(value) {
   const projects = [],
     seen = new Set();
   for (const part of value.split(/[+,]/)) {
-    const match = part.match(/^([a-z]+)-([a-z]+|[0-2])-([01])$/);
+    const match = part.match(/^([a-z]+)-([a-z]+|[0-3])-([01])$/);
     if (!match) return [];
     const [, id, key, end] = match;
     if (!Object.hasOwn(paths, id) || seen.has(id)) return [];
     seen.add(id);
     const old = id === "hosting" && /^\d$/.test(key);
     const i = id === "hosting" && !old ? workloads.indexOf(key) : Number(key);
-    if (!paths[id].options[i]) return [];
+    if (!(old ? paths[id].legacy : paths[id].options)[i]) return [];
     projects.push(old ? [id, i, +end, true] : [id, i, +end]);
   }
   return projects.map((a) =>

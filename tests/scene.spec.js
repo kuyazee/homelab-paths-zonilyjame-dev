@@ -109,7 +109,9 @@ test("answers preserve earlier meshes and never replay their entrances", () => {
       prop = base.children[0],
       mesh = prop.children[0];
     let time = 5;
-    for (const i of [0, 1, 2]) {
+    for (const i of ["files", "hosting"].includes(id)
+      ? [0, 1, 2, 3]
+      : [0, 1, 2]) {
       world.update(i, undefined, time);
       world.animate(time + 0.1);
       expect(world.group.children[0]).toBe(base);

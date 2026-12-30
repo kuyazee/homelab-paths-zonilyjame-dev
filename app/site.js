@@ -6,7 +6,7 @@ export const guides = {
     related: ["apps", "files"],
     title: "How do I turn a mini PC into a smart home hub?",
     answer:
-      "Use Home Assistant OS to control compatible lights, sensors and switches from one dashboard. A dedicated mini PC can run it directly. A Linux machine that already hosts other apps can run it in a virtual machine.",
+      "Use Home Assistant OS to control compatible lights, sensors and switches from one dashboard. A dedicated mini PC can run it directly. A Windows or Linux machine that already hosts other apps can run it in a virtual machine.",
     check:
       "Check your first device in the Home Assistant integration list. Some devices need a separate radio or bridge. Back up the target drive before imaging it.",
     try: "Pick one lamp. Switch it on from the dashboard, then add a sunset trigger. Run the action manually so you can test it before dark.",
@@ -29,7 +29,7 @@ export const guides = {
     related: ["media", "home"],
     title: "How do I keep files in sync with a mini PC?",
     answer:
-      "Run Syncthing on the mini PC and another computer. Pair them and share one folder. The mini PC keeps a copy available while the other computer is off.",
+      "For phone photos, send a copy manually with LocalSend over your home network. For automatic folder sync, run Syncthing on the mini PC and another computer. Pair them and share one folder. The mini PC keeps a copy available while the other computer is off.",
     check:
       "Sync is different from backup. Deleting a file can remove it from every connected folder. Keep a separate backup and test a restore.",
     try: "Create a text file on one computer. Wait for it to appear on the other, then edit it there. Check that the change comes back.",
@@ -52,10 +52,10 @@ export const guides = {
     related: ["hosting", "media"],
     title: "How do I turn a mini PC into a retro console?",
     answer:
-      "Boot Batocera from a spare USB drive, connect the mini PC to a TV and pair a controller. This lets you try the setup without replacing your usual operating system.",
+      "Without a spare drive, install RetroArch as an app. Otherwise, boot Batocera from a spare USB drive, connect the mini PC to a TV and pair a controller. This lets you try the setup without replacing your usual operating system.",
     check:
-      "Writing the image erases the selected drive. Double-check its size and name. Performance varies by game and hardware.",
-    try: "Start an included game. Check sound, map the buttons and make sure you can return to the menu with the controller.",
+      "Writing the Batocera image erases the selected drive. Double-check its size and name. Performance varies by game and hardware.",
+    try: "Try a game you own. Check sound, map the buttons and make sure you can return to the menu with the controller.",
     source: [
       "Controller setup",
       "https://wiki.batocera.org/configure_a_controller",
@@ -65,7 +65,7 @@ export const guides = {
     related: ["game", "apps"],
     title: "Can I host a game server on a mini PC?",
     answer:
-      "Yes. CubeCoders AMP is a paid game server panel for Windows and Linux. Check that your game offers a dedicated server and appears in AMP’s supported games before buying a license.",
+      "Try the game’s invite option first. For a world that stays online after you quit, look for dedicated server support. CubeCoders AMP is a paid game server panel for Windows and Linux. Check that your game offers a dedicated server and appears in AMP’s supported games before buying a license.",
     check:
       "Start one server on your home network. Test a backup restore before adding mods or a second server. Watch CPU and memory use with players connected.",
     try: "Join from a second device, make a small change to the world and restart the server. Check that your change survived. For friends online, try a private network like Tailscale.",

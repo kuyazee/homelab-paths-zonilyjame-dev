@@ -97,31 +97,39 @@ function Preview({ projects, answers, step, spec, inside, setInside }) {
   const device = {
     home: ["Smart light", "Motion sensor", "Thermometer"],
     media: ["TV", "Music player", "Audio library"],
-    files: ["Documents", "Photo folder", "Project folder"],
+    files: ["Documents", "Photo folder", "Project folder", "Phone photos"],
     dev: ["Code editor", "Ollama", "Dropkiln"],
     hosting: answers[3]
       ? ["Minecraft", "Valheim", "Terraria"]
-      : ["One server", "Mods", "Servers"],
+      : ["One server", "Mods", "Servers", "Game check"],
     game: ["Controller", "Gamepads", "Arcade stick"],
     apps: ["Dashboard", "Git repo", "Uptime Kuma"],
   };
   const service =
-    j != null
-      ? result(answers).links[0][0]
-      : id === "apps" && i === 1
-        ? "OpenShip"
-        : path?.base[0];
+    id === "home" && j
+      ? "Home Assistant"
+      : id === "files" && i === 3
+        ? "LocalSend"
+        : j != null
+          ? result(answers).links[0][0]
+          : id === "apps" && i === 1
+            ? "OpenShip"
+            : path?.base[0];
   const endpoint = {
     home: ["Dedicated OS", "Virtual machine"],
     media: ["Home network", "Tailscale"],
     files: ["Backup drive", "Backup plan"],
     dev: ["Local terminal", "Laptop via SSH"],
     hosting: ["Local network", "Friends"],
-    game: ["USB drive", "USB drive"],
+    game: ["USB drive", "Installed app"],
     apps: ["Browser", "Crit Alarm"],
   };
   const selectedServices = projects
-    .map(([key]) => paths[key].base[0])
+    .map(([key, choice, end]) =>
+      end != null && key !== "home"
+        ? result([key, choice, end]).links[0][0]
+        : paths[key].base[0],
+    )
     .reverse();
   const nodes =
     step === 0 && selectedServices.length > 1
@@ -336,7 +344,8 @@ export default function Page({ children }) {
   const sharedHome = many && id === "home";
   const [editing, setEditing] = useState(false);
   const lastQuestion = step === 2 || (step === 1 && sharedHome);
-  const hasRetro = many && projects.some(([key]) => key === "game");
+  const hasRetro =
+    many && projects.some(([key, , end]) => key === "game" && end === 0);
   const shareURL = () =>
     location.origin + location.pathname + "?build=" + encodeBuild(projects);
   const selected = (value) =>
@@ -667,19 +676,30 @@ export default function Page({ children }) {
                       ? sharedHome
                         ? "We’ll use a virtual machine so your other services can stay online."
                         : id === "hosting"
-                          ? "Game hosting · Pick the setup closest to yours."
-                          : path.name
+                          ? "A server lets friends play after you leave. Mods change how a game plays."
+                          : id === "home"
+                            ? "You’ll need a compatible light or sensor for your first automation."
+                            : path.name
                       : option(answers)[0]}
                 </p>
                 <div className={step ? "choices list" : "choices"}>
                   {choices.map(([value, name]) => (
                     <button
                       key={value}
+                      aria-label={name}
+                      aria-describedby={!step ? "hint-" + value : undefined}
                       aria-pressed={selected(value)}
                       onClick={() => choose(value)}
                     >
                       {!step && <Sprite id={value} />}
-                      {name}
+                      <span>
+                        {name}
+                        {!step && (
+                          <small id={"hint-" + value} className="choiceHint">
+                            {paths[value].hint}
+                          </small>
+                        )}
+                      </span>
                       <span className="radio">
                         {selected(value) && <Check weight="bold" />}
                       </span>

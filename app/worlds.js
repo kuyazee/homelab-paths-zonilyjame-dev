@@ -247,7 +247,11 @@ function makeLayer(id, kind, i, j, box, state) {
           box(seat, red, 0, 0.45, -0.14, 0.77, 0.23, 0.58, 0.08);
         }
   } else if (id === "files") {
-    if (!base) {
+    if (!base && i === 3) {
+      const phone = prop(0, 1.24);
+      display(phone, 0.79, 0, 0.82, 1.47, "sun");
+      box(phone, white, 0, 0.15, 0.17, 0.24, 0.04, 0.03);
+    } else if (!base) {
       const folder = prop((i - 1) * 1.09, 1.03);
       box(folder, accent, 0, 0.52, 0, 0.94, 0.76, 0.22, 0.05);
       box(folder, accent, -0.23, 0.94, 0, 0.45, 0.16, 0.2);
@@ -403,6 +407,26 @@ function makeLayer(id, kind, i, j, box, state) {
         crystal.rotation.y = t * 2;
         crystal.position.y = 0.85 + 0.11 * Math.sin(t * 4);
       });
+    } else if (i === 3) {
+      const sign = prop(1.16, 1.3);
+      box(sign, navy, 0, 0.83, 0, 0.95, 1.1, 0.18);
+      ["01110", "10001", "00010", "00100", "00000", "00100"].forEach(
+        (row, y) => {
+          for (let x = 0; x < row.length; x++)
+            if (row[x] === "1")
+              box(
+                sign,
+                yellow,
+                (x - 2) * 0.14,
+                1.19 - y * 0.14,
+                0.12,
+                0.14,
+                0.14,
+                0.08,
+              );
+        },
+      );
+      motions.push((t) => (sign.position.y = 0.12 * Math.sin(t * 3)));
     } else {
       for (const side of [-1, 1]) {
         const outpost = prop(side * 1.15, 1.36, side < 0 ? 0 : 0.16);
@@ -523,7 +547,9 @@ export function makeWorld(id, i, j, box, dispose = () => {}) {
       );
       layer.group.name = key;
       layer.start = now;
-      layer.choice = kind === "choice" ? choice : null;
+      // Phone and computer photos both open the middle drawer.
+      layer.choice =
+        kind !== "choice" ? null : id === "files" && choice === 3 ? 1 : choice;
       layers.set(key, layer);
       group.add(layer.group);
     }
