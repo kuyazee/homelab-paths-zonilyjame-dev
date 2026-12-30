@@ -72,7 +72,7 @@ function cable(root) {
   for (let i = 0; i < 3; i++)
     block(plug, 0x1848ce, 0, 0, -0.19 + i * 0.084, 0.28, 0.215, 0.036);
 }
-export function mount(canvas) {
+export function mount(canvas, onFirstFrame) {
   const renderer = new T.WebGLRenderer({
     canvas,
     alpha: true,
@@ -229,6 +229,10 @@ export function mount(canvas) {
       0.04 * stage * (1 - open);
     camera.updateProjectionMatrix();
     renderer.render(scene, camera);
+    if (onFirstFrame && canvas.width && canvas.height) {
+      onFirstFrame();
+      onFirstFrame = null;
+    }
     if (
       Math.abs(diff) > 0.001 ||
       q < 1 ||
@@ -242,7 +246,7 @@ export function mount(canvas) {
   function request() {
     if (!frame) frame = requestAnimationFrame(draw);
   }
-  const observer = new ResizeObserver(() => {
+  function resize() {
     const w = canvas.clientWidth;
     if (!w) return;
     renderer.setPixelRatio(Math.min(2, devicePixelRatio));
@@ -252,7 +256,9 @@ export function mount(canvas) {
     camera.bottom = -h;
     camera.updateProjectionMatrix();
     request();
-  });
+  }
+  const observer = new ResizeObserver(resize);
+  resize();
   observer.observe(canvas);
   return {
     rotate(angle) {

@@ -13,6 +13,9 @@ import {
   ShareNetwork,
   DownloadSimple,
 } from "@phosphor-icons/react/ssr";
+import smallPoster from "../public/mini-small.webp";
+import mediumPoster from "../public/mini-medium.webp";
+import poster from "../public/mini.webp";
 import { Upgrades } from "./upgrades";
 import { saveCard } from "./card";
 import { Sprite } from "./sprites";
@@ -27,6 +30,7 @@ function Preview({ projects, answers, step, spec, inside, setInside }) {
     [ready, setReady] = useState(false),
     [unavailable, setUnavailable] = useState(false),
     [engaged, setEngaged] = useState(false);
+  const loading = engaged && !ready && !unavailable;
 
   const rotation = useRef(0),
     drag = useRef(null);
@@ -46,9 +50,10 @@ function Preview({ projects, answers, step, spec, inside, setInside }) {
     import("./scene")
       .then(({ mount }) => {
         if (mounted) {
-          scene.current = mount(canvas.current);
+          scene.current = mount(canvas.current, () => {
+            if (mounted) setReady(true);
+          });
           scene.current.rotate(rotation.current);
-          setReady(true);
         }
       })
       .catch(() => {
@@ -129,6 +134,7 @@ function Preview({ projects, answers, step, spec, inside, setInside }) {
   return (
     <aside
       className={zoom ? "preview zoom" : "preview"}
+      data-render={ready ? "live" : loading ? "loading" : "poster"}
       data-inside={inside || undefined}
       data-world={ready && !inside ? id : undefined}
       ref={panel}
@@ -166,18 +172,37 @@ function Preview({ projects, answers, step, spec, inside, setInside }) {
           {inside ? "Close case" : "See inside"}
         </button>
       )}
-      <div className="model">
-        {!ready && (
-          <img
-            src="./mini.webp"
-            width="1152"
-            height="828"
-            fetchPriority="high"
-            srcSet="./mini-small.webp 480w, ./mini-medium.webp 720w, ./mini.webp 1152w"
-            sizes="(max-width: 480px) 240px, (max-width: 920px) 360px, 45vw"
-            alt="Mini PC with a sleeping cat"
-          />
+      <div className="boot" role="status">
+        {loading && (
+          <>
+            <span aria-hidden="true">
+              <i />
+              <i />
+              <i />
+              <i />
+              <i />
+            </span>
+            Starting 3D
+          </>
         )}
+      </div>
+      <div className="model">
+        <img
+          src={poster.src}
+          width="1152"
+          height="828"
+          fetchPriority="high"
+          srcSet={
+            smallPoster.src +
+            " 480w, " +
+            mediumPoster.src +
+            " 720w, " +
+            poster.src +
+            " 1152w"
+          }
+          sizes="(max-width: 480px) 240px, (max-width: 920px) 360px, 45vw"
+          alt={ready ? "" : "Mini PC with a sleeping cat"}
+        />
         <canvas
           ref={canvas}
           tabIndex={unavailable ? -1 : 0}
