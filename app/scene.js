@@ -195,9 +195,11 @@ export function mount(canvas, onFirstFrame) {
       0.03 + 1.02 * stage,
     );
     cat.scale.setScalar((1 - 0.36 * stage) * (1 - clear));
-    cat.visible = pot.visible = clear < 1;
-    pot.scale.setScalar(1 - clear);
-    potShadow.material.opacity = 0.46 * (1 - clear);
+    cat.visible = clear < 1;
+    const foliage = (1 - clear) * (1 - stage);
+    pot.visible = foliage > 0;
+    pot.scale.setScalar(foliage);
+    potShadow.material.opacity = 0.46 * foliage;
     stageModel.group.visible = clear < 1;
     stageModel.group.scale.setScalar(1 - clear);
     stageModel.animate(t / 1000, reduced.matches);
@@ -290,8 +292,8 @@ export function mount(canvas, onFirstFrame) {
       }
       request();
     },
-    build(projects, focus) {
-      const now = performance.now();
+    build(projects, focus, settled = false) {
+      const now = performance.now() - (settled ? 4300 : 0);
       stageModel.update(projects, focus, now / 1000);
       if (occupied !== !!projects.length) {
         occupied = !!projects.length;

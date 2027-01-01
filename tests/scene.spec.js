@@ -197,3 +197,40 @@ test("a cinema becomes a listening room without removing the router", () => {
   expect(media.group.getObjectByName("choice0")).toBeUndefined();
   expect(media.group.getObjectByName("audio")).toBeDefined();
 });
+
+test("the first live frame of a shared build already shows the finished project", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto("/?build=game-1-1");
+  await expect(page.locator(".preview")).toHaveAttribute("data-render", "live");
+  const canvas = page.locator("canvas");
+  const pixels = () => canvas.evaluate((el) => el.toDataURL());
+  const first = await pixels();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await canvas.press("Home");
+  await page.evaluate(
+    () =>
+      new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
+  expect((await pixels()) === first).toBe(true);
+});
+
+test("the caption counts all selected projects until one is focused", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const click = (name) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await click("Smart home");
+  await click("Media server");
+  const caption = page.locator(".caption");
+  await expect(caption).toContainText("2 projects");
+  await click("Game hosting");
+  await expect(caption).toContainText("3 projects");
+  await click("Continue");
+  await expect(caption).toContainText("Home Assistant");
+});

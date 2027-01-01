@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useEffectEvent, useState, useRef } from "react";
 import {
   ArrowRight,
   ArrowLeft,
@@ -51,6 +51,13 @@ function Preview({ projects, answers, step, spec, inside, setInside }) {
   useEffect(() => {
     if (id || zoom || inside) setEngaged(true);
   }, [id, zoom, inside]);
+  const focus = projects.length > 1 && step !== 0 ? id : null;
+  // Answers can change while Three.js downloads. Draw the latest selection
+  // before replacing the poster, including builds opened from a shared link.
+  const initializeScene = useEffectEvent(() => {
+    scene.current.build(projects, focus, step === 3);
+    scene.current.rotate(rotation.current);
+  });
   useEffect(() => {
     if (!engaged) return;
     let mounted = true;
@@ -60,7 +67,7 @@ function Preview({ projects, answers, step, spec, inside, setInside }) {
           scene.current = mount(canvas.current, () => {
             if (mounted) setReady(true);
           });
-          scene.current.rotate(rotation.current);
+          initializeScene();
         }
       })
       .catch(() => {
@@ -71,10 +78,9 @@ function Preview({ projects, answers, step, spec, inside, setInside }) {
       scene.current?.dispose();
     };
   }, [engaged]);
-  const focus = projects.length > 1 && step !== 0 ? id : null;
   useEffect(() => {
-    if (ready) scene.current.build(projects, focus);
-  }, [ready, projects, focus]);
+    scene.current?.build(projects, focus);
+  }, [projects, focus]);
   useEffect(() => {
     const el = panel.current;
     el.closest("main").querySelector("section").inert = zoom;
@@ -320,7 +326,11 @@ function Preview({ projects, answers, step, spec, inside, setInside }) {
         </div>
       ) : (
         <div className="caption">
-          {ready && id ? service : "Mini PC"}
+          {step === 0 && projects.length > 1
+            ? projects.length + " projects"
+            : ready && id
+              ? service
+              : "Mini PC"}
           {!unavailable && (
             <small>
               <ArrowsHorizontal size={18} />

@@ -45,16 +45,16 @@ export const paths = {
   },
   media: {
     name: "Media server",
-    hint: "Movies & music",
+    hint: "TV & music",
     question: "What’s in your library?",
     base: emby,
     first:
-      "Install Emby, my pick, or Jellyfin for an open-source option. Give it access to one media folder.",
+      "On the mini PC, install Emby Server (my pick) or Jellyfin. Choose the folder with your videos or music.",
     options: [
       [
         "Movies and TV",
         "Sofa Cinema",
-        "Add a movie library and try a file on your TV.",
+        "Open the matching Emby or Jellyfin app on your TV. If your TV doesn’t have the app, try a tablet.",
       ],
       [
         "Music albums",
@@ -243,7 +243,7 @@ export function finalStep(id) {
         ],
         [
           "No spare USB drive",
-          "In RetroArch, choose Load Core → Download a Core. Pick one for your console, then use Load Content to open a game file you own.",
+          "Choose Load Core → Download a Core. A core lets RetroArch imitate a console. Pick yours, then use Load Content to open a game file you own.",
         ],
       ],
     ];
@@ -310,7 +310,7 @@ export function finalStep(id) {
     [
       [
         "On my home network",
-        "Open the server’s local address on a second device and test playback.",
+        "Connect both devices to the same home network. Choose your mini PC in the app and play one file.",
       ],
       [
         "Away from home",

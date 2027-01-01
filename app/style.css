@@ -1347,21 +1347,16 @@ main {
 /* The still stays underneath until WebGL has drawn the first frame. */
 .model canvas {
   opacity: 0;
-  transition: opacity 0.22s ease;
 }
 .preview[data-render="live"] canvas {
   opacity: 1;
 }
 .model img {
   pointer-events: none;
-  transition: opacity 0.2s ease;
 }
 .preview[data-render="live"] .model img {
   opacity: 0;
   visibility: hidden;
-  transition:
-    opacity 0.2s ease,
-    visibility 0s 0.2s;
 }
 .boot:empty {
   display: none;

@@ -19,10 +19,10 @@ export function finishProject(
     purple,
   },
 ) {
-  const g = prop(-2.24, 0.68);
+  const g = prop(-2.54, 1.05);
   g.rotation.y = 0.32;
   motions.push((t) => {
-    g.position.y = 1.86 + 0.08 * Math.sin(4 * t);
+    g.position.y = 1.69 + 0.08 * Math.sin(4 * t);
     g.rotation.z = 0.06 * Math.sin(3 * t);
   });
   const part = (color, x, y, z, w, h, d, r = 0.035) =>
@@ -108,6 +108,16 @@ export function finishProject(
     part(white, 0.49, 0, 0, 0.52, 0.41, 0.26);
     for (const x of [0.38, 0.6]) part(navy, x, 0, 0.14, 0.1, 0.1, 0.03);
     dot(yellow, -0.44, 0, 0.2, 0.09);
+  } else if (id === "game") {
+    // A gamepad for playing in an app, distinct from the bootable USB stick.
+    part(white, 0, 0, 0, 1.46, 0.65, 0.38, 0.16);
+    for (const side of [-1, 1])
+      part(white, side * 0.53, -0.18, 0, 0.43, 0.72, 0.38, 0.16).rotation.z =
+        side * 0.24;
+    part(navy, -0.41, 0, 0.2, 0.43, 0.14, 0.07);
+    part(navy, -0.41, 0, 0.2, 0.14, 0.43, 0.07);
+    blink(dot(red, 0.32, -0.05, 0.21, 0.11));
+    dot(blue, 0.54, 0.09, 0.21, 0.11);
   } else if (id === "home") {
     for (let n = 0; n <= (j ? 2 : 0); n++) {
       const y = j ? (n - 1) * 0.36 : 0;
@@ -116,14 +126,14 @@ export function finishProject(
       blink(dot(mint, 0.4, y, 0.42, 0.06));
     }
   } else {
-    // An internal disk, a separate backup drive, or an empty backup bay.
+    // A separate backup drive or an empty backup bay.
     part(navy, 0, 0, 0, 0.97, 1.23, 0.24, 0.09);
     if (id === "files" && j) {
       part(yellow, 0, 0.13, 0.15, 0.13, 0.53, 0.09);
       blink(dot(yellow, 0, -0.28, 0.16, 0.089));
     } else {
       part(white, 0, 0.04, 0.13, 0.84, 0.93, 0.07);
-      disc(g, id === "game" ? blue : mint, 0, 0.08, 0.19, 0.34);
+      disc(g, mint, 0, 0.08, 0.19, 0.34);
       disc(g, navy, 0, 0.08, 0.24, 0.12);
       blink(dot(mint, 0.28, -0.5, 0.14, 0.044));
     }
