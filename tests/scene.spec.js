@@ -234,3 +234,37 @@ test("the caption counts all selected projects until one is focused", async ({
   await click("Continue");
   await expect(caption).toContainText("Home Assistant");
 });
+
+test("replaying an arcade surprise keeps the cabinets and respects reduced motion", () => {
+  const world = makeWorld("game", 1, 1, block);
+  world.animate(5);
+  const coins = world.group.getObjectsByProperty("name", "coin");
+  const cabinet = world.group.getObjectByName("base").children[0];
+  expect(coins).toHaveLength(2);
+  expect(coins.every((c) => !c.visible)).toBe(true);
+  world.play(6);
+  world.animate(6.22);
+  expect(coins.map((c) => c.visible)).toEqual([true, false]);
+  world.animate(6.55);
+  expect(coins.every((c) => c.visible)).toBe(true);
+  expect(cabinet.scale.y).toBe(1);
+  world.animate(6.6, true);
+  expect(coins.every((c) => !c.visible)).toBe(true);
+  world.animate(8);
+  expect(coins.every((c) => !c.visible)).toBe(true);
+});
+
+test("tap and keyboard play leave answers and URL intact", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto("/?build=game-1-1");
+  await expect(page.locator(".preview")).toHaveAttribute("data-render", "live");
+  const canvas = page.locator("canvas");
+  const pixels = () => canvas.evaluate((el) => el.toDataURL());
+  const idle = await pixels();
+  await canvas.click();
+  await expect.poll(async () => (await pixels()) !== idle).toBe(true);
+  await expect.poll(async () => (await pixels()) === idle).toBe(true);
+  await canvas.press("Enter");
+  await expect.poll(async () => (await pixels()) !== idle).toBe(true);
+  await expect(page).toHaveURL(/build=game-1-1$/);
+});

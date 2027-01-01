@@ -266,8 +266,12 @@ canvas,
 canvas:active {
   cursor: grabbing;
 }
-canvas:focus-visible {
-  outline-offset: -6px;
+.preview:has(canvas:focus-visible) {
+  outline: 3px solid #3453fc;
+  outline-offset: -3px;
+}
+.preview canvas:focus-visible {
+  outline: none;
 }
 .caption {
   position: absolute;
@@ -1465,5 +1469,10 @@ main .sharedNote {
   }
   .choices:not(.list) .sprite {
     width: 22px;
+  }
+}
+@media (prefers-reduced-motion: reduce), (max-width: 370px) {
+  .tapHint {
+    display: none;
   }
 }

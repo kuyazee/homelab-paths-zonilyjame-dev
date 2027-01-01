@@ -177,11 +177,24 @@ function makeLayer(id, kind, i, j, box, state) {
         );
         motions.push(
           (t) =>
-            (window.material.emissiveIntensity = 0.7 + 0.54 * Math.sin(t * 4)),
+            (window.material.emissiveIntensity =
+              0.7 + 0.54 * Math.sin(t * 4) + 1.4 * state.beat),
         );
       }
       for (let n = 0; n < 3; n++)
         box(g, white, 0.43, 0.05, 0.81 + 0.36 * n, 0.66, 0.1, 0.28);
+      // The chimney puffs as the house powers up.
+      for (let n = 0; n < 3; n++) {
+        const puff = box(g, white, 0, 0, -0.44, 0.38, 0.38, 0.38, 0.09);
+        motions.push(() => {
+          const p = (state.elapsed - 0.12 - n * 0.16) / 1.1;
+          puff.visible = p > 0 && p < 1;
+          if (!puff.visible) return;
+          puff.position.set(0.61 + p * p * 1.32, 2.34 + p * 1.02, -0.44);
+          puff.scale.setScalar(Math.sin(Math.PI * p));
+          puff.rotation.z = p * 2;
+        });
+      }
       tree(-1.48, 0.62, 1.2);
       tree(1.38, -0.94, 1.55);
     } else {
@@ -206,6 +219,7 @@ function makeLayer(id, kind, i, j, box, state) {
       const g = prop(0, -0.83);
       box(g, navy, 0, 0.26, 0, 0.24, 0.52, 0.18);
       display(g, 1.34, 0, 3.36, 1.91, "sun");
+      motions.push(() => (g.rotation.x = -0.14 * state.beat));
     } else if (kind === "audio") {
       const eq = prop(0, -0.83);
       display(eq, 1.34, 0.28, 3.36, 1.91, "music");
@@ -216,7 +230,9 @@ function makeLayer(id, kind, i, j, box, state) {
           disc(speaker, white, 0, y, 0.36, 0.27);
           const cone = disc(speaker, navy, 0, y, 0.43, 0.2);
           motions.push(
-            (t) => (cone.position.z = 0.44 + 0.04 * Math.sin(t * 18)),
+            (t) =>
+              (cone.position.z =
+                0.44 + 0.04 * Math.sin(t * 18) + 0.22 * state.beat),
           );
         }
       }
@@ -244,7 +260,17 @@ function makeLayer(id, kind, i, j, box, state) {
           );
           box(seat, 0xa52440, 0, 0.24, 0, 0.83, 0.43, 0.73, 0.1);
           box(seat, red, 0, 0.57, 0.27, 0.83, 0.76, 0.26, 0.11);
-          box(seat, red, 0, 0.45, -0.14, 0.77, 0.23, 0.58, 0.08);
+          const hinge = new T.Group();
+          seat.add(hinge);
+          hinge.position.set(0, 0.45, 0.14);
+          box(hinge, red, 0, 0, -0.28, 0.77, 0.23, 0.58, 0.08);
+          motions.push(() => {
+            const age = state.elapsed - 0.22 - (n + 1) * 0.11 - k * 0.23;
+            hinge.rotation.x =
+              age > 0 && age < 0.64
+                ? 1.28 * Math.sin((Math.PI * age) / 0.64)
+                : 0;
+          });
         }
   } else if (id === "files") {
     if (!base && i === 3) {
@@ -300,7 +326,7 @@ function makeLayer(id, kind, i, j, box, state) {
               (t) =>
                 (drawer.position.z =
                   0.12 +
-                  state.weights[k + 1] * 0.74 +
+                  state.weights[k + 1] * (0.74 + 0.38 * state.beat) +
                   0.1 * Math.sin(t * 4 + k * 2)),
             );
           }
@@ -333,7 +359,11 @@ function makeLayer(id, kind, i, j, box, state) {
           (t) => (fist.position.y = 0.57 + 0.13 * Math.sin(t * 13) * s),
         );
       }
-      motions.push((t) => (head.rotation.y = 0.25 + 0.25 * Math.sin(t * 3)));
+      motions.push((t) => {
+        head.rotation.y = 0.25 + 0.25 * Math.sin(t * 3) + 0.61 * state.beat;
+        head.rotation.z = -0.24 * state.beat;
+        head.position.y = 1.72 + 0.23 * state.beat;
+      });
       box(bot, navy, 0, 0.17, 1.06, 1.65, 0.25, 0.65);
       for (let n = -3; n <= 3; n++)
         box(bot, white, n * 0.21, 0.32, 1.06, 0.16, 0.09, 0.28);
@@ -350,6 +380,16 @@ function makeLayer(id, kind, i, j, box, state) {
       if (base) motions.push(() => (g.position.x = -0.825 * state.weights[1]));
       box(g, k ? red : blue, 0, 1.22, 0, 1.54, 2.44, 1.31, 0.09);
       display(g, 1.68, 0.68, 1.49, 1.05, "play");
+      const coin = disc(g, yellow, 0, 0, 0.57, 0.32);
+      coin.name = "coin";
+      box(coin, 0xbe6711, 0, -0.05, 0, 0.09, 0.04, 0.38);
+      motions.push(() => {
+        const p = (state.elapsed - 0.12 - k * 0.16) / 0.94;
+        coin.visible = p > 0 && p < 1;
+        if (!coin.visible) return;
+        coin.position.y = 2.25 + 4 * p * (1 - p);
+        coin.rotation.set(Math.PI / 2, 0, p * Math.PI * 4);
+      });
       box(g, yellow, 0, 2.35, 0.71, 1.62, 0.32, 0.36);
       box(g, navy, 0, 1.04, 0.89, 1.57, 0.2, 0.72);
       box(g, navy, 0, 0.52, 0.67, 0.57, 0.52, 0.09);
@@ -393,10 +433,19 @@ function makeLayer(id, kind, i, j, box, state) {
       }
       const bridge = prop(0, 0.36, 0.32);
       box(bridge, 0xad6637, 0, 0.04, 0.64, 0.8, 0.14, 1.28);
-      motions.push((t) => (bridge.rotation.x = -1.4 * (1 - Math.min(1, t))));
+      motions.push(
+        (t) =>
+          (bridge.rotation.x =
+            -1.4 * (1 - Math.min(1, t)) - Math.min(1, t) * state.beat * 0.96),
+      );
       box(keep, navy, 0, 2.12, 0, 0.07, 1.31, 0.07);
       const flag = box(keep, red, 0.39, 2.57, 0, 0.76, 0.46, 0.08);
-      motions.push((t) => (flag.rotation.y = 0.3 * Math.sin(t * 7)));
+      motions.push(
+        (t) =>
+          (flag.rotation.y =
+            0.3 * Math.sin(t * 7) +
+            state.beat * Math.sin(state.elapsed * 17) * 0.9),
+      );
     } else if (i === 0) tree(1.42, 1.31, 1.15);
     else if (i === 1) {
       const gem = prop(-1.15, 1.25);
@@ -496,7 +545,12 @@ function makeLayer(id, kind, i, j, box, state) {
       const beacon = light(
         box(mast, accent, 0, floors * 0.46 + 0.47, 0, 0.33, 0.24, 0.24),
       );
-      motions.push((t) => (beacon.rotation.y = t * 5));
+      motions.push((t) => {
+        const p = state.elapsed - (k + 1) * 0.14;
+        const wave = p > 0 && p < 0.66 ? Math.sin((p * Math.PI) / 0.66) : 0;
+        beacon.rotation.y = t * 5 + wave * Math.PI;
+        beacon.scale.setScalar(1 + 1.15 * wave);
+      });
     }
   }
   group.traverse((m) => {
@@ -524,9 +578,16 @@ function makeLayer(id, kind, i, j, box, state) {
 export function makeWorld(id, i, j, box, dispose = () => {}) {
   const group = new T.Group(),
     layers = new Map(),
-    state = { weights: [0, 0, 0] };
+    state = { weights: [0, 0, 0], elapsed: 4, beat: 0 };
+  let previousChoice,
+    previousEnd,
+    reaction = 0;
   group.position.y = 0.33;
   function update(choice, end, now) {
+    // React to a new answer without restarting the existing layers.
+    if (choice !== previousChoice || end !== previousEnd) reaction = now;
+    previousChoice = choice;
+    previousEnd = end;
     const wanted = new Map([["base", "base"]]);
     if (id === "media" && choice > 0) wanted.set("audio", "audio");
     if (choice != null) wanted.set("choice" + choice, "choice");
@@ -558,7 +619,15 @@ export function makeWorld(id, i, j, box, dispose = () => {}) {
   return {
     group,
     update,
+    play(now) {
+      reaction = now;
+    },
     animate(t, instant = false) {
+      state.elapsed = instant ? 4 : Math.max(0, t - reaction);
+      const age = state.elapsed;
+      state.beat =
+        T.MathUtils.smoothstep(age, 0.08, 0.34) *
+        (1 - T.MathUtils.smoothstep(age, 0.4, 0.94));
       state.weights.fill(0);
       for (const [key, layer] of layers) {
         const remaining =
@@ -651,6 +720,10 @@ export function makeStage(box, dispose) {
   return {
     group,
     update,
+    play(now, focus) {
+      for (const [id, item] of projects)
+        if (!focus || id === focus) item.world.play(now - item.born);
+    },
     animate(now, instant) {
       for (const [id, item] of projects) {
         const { view, world } = item;

@@ -91,6 +91,14 @@ export function makePersian(block) {
   block(head, 0x674950, 0, -0.078, 0.544, 0.133, 0.089, 0.056, 0.015);
   block(head, ink, 0, -0.144, 0.54, 0.024, 0.052, 0.02);
 
+  const crown = joint(head, 0, 0.62, 0.08);
+  crown.name = "crown";
+  crown.visible = false;
+  block(crown, 0xffb512, 0, 0, 0, 1.09, 0.26, 0.69, 0.05);
+  for (const x of [-0.43, 0, 0.43])
+    block(crown, 0xffcd21, x, 0.18, 0, 0.23, x ? 0.4 : 0.57, 0.57, 0.035);
+  block(crown, 0xee3058, 0, 0.05, 0.36, 0.22, 0.22, 0.09).rotation.z =
+    Math.PI / 4;
   let direction = 1;
   function react(id, i, j) {
     const right = ["game", "media", "apps"].includes(id);
@@ -137,5 +145,5 @@ export function makePersian(block) {
     }
   }
   pose(1);
-  return { cat, pose, react };
+  return { cat, pose, react, crown };
 }

@@ -40,10 +40,18 @@ function Preview({ projects, answers, step, spec, inside, setInside }) {
   const loading = engaged && !ready && !unavailable;
 
   const rotation = useRef(0),
-    drag = useRef(null);
+    drag = useRef(null),
+    pendingPlay = useRef(false);
   function rotate(angle) {
     rotation.current = angle;
     scene.current?.rotate(angle);
+  }
+  function play() {
+    if (scene.current) scene.current.play();
+    else {
+      pendingPlay.current = true;
+      activate();
+    }
   }
   function activate() {
     setEngaged(true);
@@ -56,7 +64,12 @@ function Preview({ projects, answers, step, spec, inside, setInside }) {
   // before replacing the poster, including builds opened from a shared link.
   const initializeScene = useEffectEvent(() => {
     scene.current.build(projects, focus, step === 3);
+    scene.current.finish(step === 3, true);
     scene.current.rotate(rotation.current);
+    if (pendingPlay.current) {
+      pendingPlay.current = false;
+      scene.current.play();
+    }
   });
   useEffect(() => {
     if (!engaged) return;
@@ -81,6 +94,9 @@ function Preview({ projects, answers, step, spec, inside, setInside }) {
   useEffect(() => {
     scene.current?.build(projects, focus);
   }, [projects, focus]);
+  useEffect(() => {
+    scene.current?.finish(step === 3);
+  }, [step]);
   useEffect(() => {
     const el = panel.current;
     el.closest("main").querySelector("section").inert = zoom;
@@ -232,17 +248,33 @@ function Preview({ projects, answers, step, spec, inside, setInside }) {
           onFocus={activate}
           onPointerDown={(e) => {
             activate();
-            drag.current = { x: e.clientX, angle: rotation.current };
+            drag.current = {
+              x: e.clientX,
+              y: e.clientY,
+              angle: rotation.current,
+            };
             e.currentTarget.setPointerCapture(e.pointerId);
           }}
           onPointerMove={(e) => {
             if (drag.current)
               rotate(drag.current.angle + (e.clientX - drag.current.x) * 0.012);
           }}
+          onPointerUp={(e) => {
+            const start = drag.current;
+            if (
+              start &&
+              Math.hypot(e.clientX - start.x, e.clientY - start.y) < 6
+            )
+              play();
+          }}
           onLostPointerCapture={() => {
             drag.current = null;
           }}
           onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              if (!e.repeat) play();
+            }
             if (["ArrowRight", "ArrowLeft", "Home"].includes(e.key)) {
               e.preventDefault();
               activate();
@@ -253,7 +285,7 @@ function Preview({ projects, answers, step, spec, inside, setInside }) {
               );
             }
           }}
-          aria-label="Mini PC. Drag or use arrow keys to rotate. Press Home to reset."
+          aria-label="Mini PC. Drag or use arrow keys to rotate. Press Home to reset. Tap or press Enter to play."
         />
         {inside && ready ? null : nodes.length === 0 ? (
           <div className="sleep" aria-hidden="true">
@@ -335,6 +367,7 @@ function Preview({ projects, answers, step, spec, inside, setInside }) {
             <small>
               <ArrowsHorizontal size={18} />
               Drag to rotate
+              {ready && <span className="tapHint">· Tap to play</span>}
             </small>
           )}
         </div>

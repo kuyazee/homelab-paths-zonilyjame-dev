@@ -61,6 +61,22 @@ function cable(root) {
       new T.MeshStandardMaterial({ color: 0x255cfa }),
     ),
   );
+  const sparks = Array.from({ length: 5 }, (_, n) => {
+    const spark = block(
+      root,
+      n ? 0x54fbff : 0xffe327,
+      0,
+      0,
+      0,
+      0.19,
+      0.19,
+      0.19,
+      0.06,
+    );
+    spark.material.emissive.copy(spark.material.color);
+    spark.visible = false;
+    return spark;
+  });
   const plug = new T.Group();
   root.add(plug);
   plug.position.set(3.1, -0.335, 0.84);
@@ -71,6 +87,16 @@ function cable(root) {
     block(plug, 0xffbf44, (i - 3.5) * 0.029, 0.091, 0.37, 0.018, 0.02, 0.11);
   for (let i = 0; i < 3; i++)
     block(plug, 0x1848ce, 0, 0, -0.19 + i * 0.084, 0.28, 0.215, 0.036);
+  return (age) => {
+    sparks.forEach((spark, n) => {
+      const u = (age - n * 33) / 760;
+      spark.visible = u >= 0 && u < 1;
+      if (!spark.visible) return;
+      curve.getPointAt(u, spark.position);
+      spark.position.y += 0.04;
+      spark.scale.setScalar(1.3 - 0.18 * n);
+    });
+  };
 }
 export function mount(canvas, onFirstFrame) {
   const renderer = new T.WebGLRenderer({
@@ -102,7 +128,7 @@ export function mount(canvas, onFirstFrame) {
   const rim = new T.DirectionalLight(0xe2ecff, 1.65);
   rim.position.set(3, 4, -4);
   scene.add(root, light, rim, new T.HemisphereLight(0xfffaff, 0xd8d6ef, 1.73));
-  const { cat, pose, react } = makePersian(block),
+  const { cat, pose, react, crown } = makePersian(block),
     pot = plant(),
     pc = makePC(T);
   root.add(pc, pot, cat);
@@ -110,7 +136,10 @@ export function mount(canvas, onFirstFrame) {
   cat.position.set(-0.24, 0.34, 0.03);
   cat.rotation.y = 0.19;
   pot.position.set(-2.67, -0.45, -1.02);
-  cable(root);
+  const signal = cable(root);
+  let powered = -Infinity,
+    awarded = null,
+    active = null;
   root.traverse((o) => {
     if (o.isMesh) o.castShadow = o.receiveShadow = true;
   });
@@ -174,6 +203,7 @@ export function mount(canvas, onFirstFrame) {
     }
   }
   const stageModel = makeStage(block, disposeObject);
+  let previousProjects;
   root.add(stageModel.group);
   function draw(t) {
     frame = 0;
@@ -183,7 +213,19 @@ export function mount(canvas, onFirstFrame) {
       !pulse || reduced.matches
         ? 1
         : T.MathUtils.clamp((t - pulse) / 1450, 0, 1);
-    pose(q);
+    const age = reduced.matches ? Infinity : t - powered;
+    signal(age);
+    pose(Math.min(q, clamp(age / 1200, 0, 1)));
+    const win =
+      awarded === null || reduced.matches
+        ? 2
+        : clamp((t - awarded) / 1000, 0, 2);
+    const leap = clamp((win - 0.13) / 0.52, 0, 1);
+    crown.visible = awarded !== null && win >= 0.55;
+    const drop = clamp((win - 0.55) / 0.36, 0, 1);
+    const bounce = Math.max(0, 1 - Math.abs(win - 1.02) / 0.11);
+    crown.position.y = 0.65 + (1 - drop * drop) * 1.32 + bounce * 0.12;
+    crown.rotation.z = 0.14 + (1 - drop) * 0.55 - bounce * 0.14;
     const elapsed = reduced.matches ? 5000 : Math.max(0, t - pulse);
     const time = reduced.matches ? 1 : clamp((t - changed) / 1450, 0, 1);
     open = lerp(startOpen, Number(!!mode), time);
@@ -191,7 +233,10 @@ export function mount(canvas, onFirstFrame) {
     stage = lerp(startStage, Number(occupied), smoothstep(elapsed, 0, 510));
     cat.position.set(
       -0.24 - 2.32 * stage,
-      0.34 + Math.sin(stage * Math.PI) * 0.92 - 0.79 * stage,
+      0.34 +
+        Math.sin(stage * Math.PI) * 0.92 -
+        0.79 * stage +
+        2.8 * leap * (1 - leap),
       0.03 + 1.02 * stage,
     );
     cat.scale.setScalar((1 - 0.36 * stage) * (1 - clear));
@@ -292,8 +337,29 @@ export function mount(canvas, onFirstFrame) {
       }
       request();
     },
+    play() {
+      if (mode || reduced.matches) return;
+      powered = lastUpdate = performance.now();
+      stageModel.play(powered / 1000, active);
+      request();
+    },
+    finish(done, settled = false) {
+      if (done === (awarded !== null)) return;
+      awarded = done ? (settled ? -Infinity : performance.now()) : null;
+      if (done && !settled) this.play();
+      request();
+    },
     build(projects, focus, settled = false) {
+      active = focus;
       const now = performance.now() - (settled ? 4300 : 0);
+      if (
+        projects.length &&
+        projects !== previousProjects &&
+        !settled &&
+        !reduced.matches
+      )
+        powered = now;
+      previousProjects = projects;
       stageModel.update(projects, focus, now / 1000);
       if (occupied !== !!projects.length) {
         occupied = !!projects.length;
